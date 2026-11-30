@@ -61,7 +61,7 @@
         return;
     }
 
-    if (!couponData || !couponData.hasCoupon || !couponData.code) {
+    if (!couponData || !couponData.hasCoupon || !couponData.code || couponData.type === 'freight') {
         return;
     }
 
@@ -70,37 +70,26 @@
     }
 
     const SESSION_KEY = `ninja_coupon_applied_${variationId}`;
-    const isFreight = couponData.type === 'freight';
-    const discountVal = parseFloat(couponData.discountValue) || 0;
-    const isFreeFreight = isFreight && couponData.discountType === 'percentage' && discountVal >= 100;
 
     let discountAmount = 0;
-    if (!isFreight) {
-        if (couponData.discountType === 'percentage') {
-            discountAmount = originalPrice * (discountVal / 100);
-        } else if (couponData.discountType === 'fixed') {
-            discountAmount = Math.min(originalPrice, discountVal);
-        } else {
-            const matchPercent = couponData.discountText ? couponData.discountText.match(/(\d+(?:[\.,]\d+)?)\s*%/) : null;
-            if (matchPercent) {
-                discountAmount = originalPrice * (parseFloat(matchPercent[1].replace(',', '.')) / 100);
-            }
-        }
+    const discountVal = parseFloat(couponData.discountValue) || 0;
 
-        if (discountAmount <= 0) return;
+    if (couponData.discountType === 'percentage') {
+        discountAmount = originalPrice * (discountVal / 100);
+    } else if (couponData.discountType === 'fixed') {
+        discountAmount = Math.min(originalPrice, discountVal);
+    } else {
+        const matchPercent = couponData.discountText ? couponData.discountText.match(/(\d+(?:[\.,]\d+)?)\s*%/) : null;
+        if (matchPercent) {
+            discountAmount = originalPrice * (parseFloat(matchPercent[1].replace(',', '.')) / 100);
+        }
     }
+
+    if (discountAmount <= 0) return;
 
     const finalPrice = Math.max(0, originalPrice - discountAmount);
     const finalPriceFormatted = formatBrlPrice(finalPrice);
     const savingsFormatted = formatBrlPrice(discountAmount);
-
-    const freightDiscountLabel = couponData.discountText || formatBrlPrice(discountVal);
-    const defaultStatusText = isFreight
-        ? (isFreeFreight ? 'Frete grátis' : `Frete ${freightDiscountLabel}`)
-        : 'Inserir cupom';
-    const appliedStatusText = isFreight
-        ? (isFreeFreight ? 'Frete grátis ✓' : `Frete ${freightDiscountLabel} ✓`)
-        : `Cupom aplicado (-${savingsFormatted})`;
 
     const styleId = 'style-ninja-smart-pill';
     if (!document.getElementById(styleId)) {
@@ -185,34 +174,6 @@
           .ninja-smart-tag.applied svg {
             stroke: #00CE3E;
           }
-          .ninja-smart-tag.is-freight {
-            border-color: rgba(0, 206, 62, 0.45);
-            background: #111217;
-          }
-          .ninja-smart-tag.is-freight.applied {
-            background: #0E1310;
-            border-color: rgba(0, 206, 62, 0.5);
-          }
-          .ninja-smart-tag.is-freight:not(.applied):hover {
-            border-color: rgba(0, 206, 62, 0.75);
-            background: #151820;
-          }
-          .ninja-smart-tag.is-freight svg {
-            stroke: #00CE3E;
-            transition: transform 0.3s ease, stroke 0.2s ease;
-          }
-          .ninja-smart-tag.is-freight:not(.applied):hover svg {
-            transform: translateX(3px);
-          }
-          @keyframes ninjaTruckDrive {
-            0% { transform: translateX(0); opacity: 1; }
-            45% { transform: translateX(10px); opacity: 0; }
-            46% { transform: translateX(-8px); opacity: 0; }
-            100% { transform: translateX(0); opacity: 1; }
-          }
-          .ninja-smart-tag.is-freight.freight-animate svg {
-            animation: ninjaTruckDrive 0.6s ease-out;
-          }
           @media (max-width: 520px) {
             .ninja-smart-tag {
               padding: 4px 8px;
@@ -289,29 +250,19 @@
     wrapper.id = 'ninja-coupon-pill-wrapper';
     wrapper.className = 'ninja-smart-tag-container';
 
-    const iconSvg = isFreight
-        ? `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-truck preview-icon">
-            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
-            <path d="M15 18H9"/>
-            <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
-            <circle cx="17" cy="18" r="2"/>
-            <circle cx="7" cy="18" r="2"/>
-          </svg>`
-        : `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket-percent preview-icon">
+    wrapper.innerHTML = `
+      <div class="ninja-smart-tag" id="ninja-smart-tag-btn" role="button"${couponData.description ? ` title="${couponData.description.replace(/"/g, '&quot;')}"` : ''}>
+        <div class="ninja-smart-tag-left">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket-percent preview-icon">
             <path d="M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
             <path d="M9 9h.01"/>
             <path d="m15 9-6 6"/>
             <path d="M15 15h.01"/>
-          </svg>`;
-
-    wrapper.innerHTML = `
-      <div class="ninja-smart-tag${isFreight ? ' is-freight' : ''}" id="ninja-smart-tag-btn" role="button"${couponData.description ? ` title="${couponData.description.replace(/"/g, '&quot;')}"` : ''}>
-        <div class="ninja-smart-tag-left">
-          ${iconSvg}
+          </svg>
           <span class="ninja-smart-tag-code">${couponData.code}</span>
         </div>
         <div class="ninja-smart-tag-divider"></div>
-        <span class="ninja-smart-tag-status" id="ninja-smart-status-text">${defaultStatusText}</span>
+        <span class="ninja-smart-tag-status" id="ninja-smart-status-text">Inserir cupom</span>
       </div>
     `;
 
@@ -327,12 +278,10 @@
         if (!cartToken || !storedCoupon || storedCoupon.toUpperCase().trim() !== couponData.code.toUpperCase().trim()) {
             sessionStorage.removeItem(SESSION_KEY);
             tagBtn.classList.remove('applied');
-            statusText.innerText = defaultStatusText;
-            if (!isFreight) {
-                priceEl.innerText = originalPriceFormatted;
-                priceEl.style.color = "";
-                priceEl.style.filter = "none";
-            }
+            statusText.innerText = 'Inserir cupom';
+            priceEl.innerText = originalPriceFormatted;
+            priceEl.style.color = "";
+            priceEl.style.filter = "none";
             return;
         }
 
@@ -354,19 +303,15 @@
             if (isProductInCart && isCouponValid) {
                 sessionStorage.setItem(SESSION_KEY, 'true');
                 tagBtn.classList.add('applied');
-                statusText.innerText = appliedStatusText;
-                if (!isFreight) {
-                    animatePriceSlotMachine(priceEl, finalPriceFormatted, 1000);
-                }
+                statusText.innerText = `Cupom aplicado (-${savingsFormatted})`;
+                animatePriceSlotMachine(priceEl, finalPriceFormatted, 1000);
             } else {
                 sessionStorage.removeItem(SESSION_KEY);
                 tagBtn.classList.remove('applied');
-                statusText.innerText = defaultStatusText;
-                if (!isFreight) {
-                    priceEl.innerText = originalPriceFormatted;
-                    priceEl.style.color = "";
-                    priceEl.style.filter = "none";
-                }
+                statusText.innerText = 'Inserir cupom';
+                priceEl.innerText = originalPriceFormatted;
+                priceEl.style.color = "";
+                priceEl.style.filter = "none";
             }
         } catch (e) { }
     }
@@ -444,15 +389,10 @@
 
             sessionStorage.setItem(SESSION_KEY, 'true');
 
-            if (isFreight) {
-                tagBtn.classList.add('freight-animate');
-                setTimeout(() => tagBtn.classList.remove('freight-animate'), 700);
-            } else {
-                await animatePriceSlotMachine(priceEl, finalPriceFormatted, 1200);
-            }
+            await animatePriceSlotMachine(priceEl, finalPriceFormatted, 1200);
 
             tagBtn.classList.add('applied');
-            statusText.innerText = appliedStatusText;
+            statusText.innerText = `Cupom aplicado (-${savingsFormatted})`;
             openNativeCartModal();
 
         } catch (err) {
