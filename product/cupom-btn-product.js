@@ -373,6 +373,38 @@
 
     verifyRealCartState();
 
+    function openNativeCartModal() {
+        if (typeof updateCart === 'function') {
+            try { updateCart(); } catch (e) {}
+        }
+
+        const modal = window.jQuery ? window.jQuery('#cart-redirect-modal') : null;
+
+        if (modal && modal.length) {
+            window.jQuery('body').addClass('modal-open').css('overflow', 'hidden');
+            modal.fadeIn(300);
+
+            modal.find('.modal__overlay, .modal__close, .cart-redirect-continue')
+                .off('click.ninjaModal')
+                .on('click.ninjaModal', closeNativeCartModal);
+
+            modal.find('.cart-redirect-checkout')
+                .off('click.ninjaModal')
+                .on('click.ninjaModal', () => {
+                    window.location.href = window.location.origin + '/carrinho';
+                });
+        } else {
+            window.dispatchEvent(new CustomEvent('on-buy-together-add-cart'));
+        }
+    }
+
+    function closeNativeCartModal() {
+        if (window.jQuery) {
+            window.jQuery('body').removeClass('modal-open').removeAttr('style');
+            window.jQuery('#cart-redirect-modal').fadeOut(200);
+        }
+    }
+
     tagBtn.addEventListener('click', async function (e) {
         e.preventDefault();
         if (tagBtn.classList.contains('applied')) return;
@@ -421,6 +453,7 @@
 
             tagBtn.classList.add('applied');
             statusText.innerText = appliedStatusText;
+            openNativeCartModal();
 
         } catch (err) {
             statusText.innerText = `Cupom copiado!`;
