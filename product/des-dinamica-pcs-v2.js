@@ -1367,11 +1367,11 @@ table.fps-table {
 
                 "Ryzen 7": `O ${selectedPc?.cpu} é um processador de altíssimo desempenho, ideal para multi tarefas pesadas e jogos modernos. Com 8 núcleos e 16 threads, oferece uma ótima relação custo-benefício.`,
 
-                "RTX 5060 Ti": "A RTX 5060 Ti é uma placa de vídeo de altíssima performance, perfeita para jogos em resolução 2K e 4K. Com 8GB de memória GDDR7 e tecnologias como Ray Tracing e DLSS, proporciona gráficos detalhados e desempenho fluido.",
+                "RTX 5060 Ti": "A GeForce RTX 5060 Ti é uma placa de vídeo de altíssima performance, perfeita para jogos em 2K e 4K. Com memória GDDR7, Ray Tracing e DLSS 4, proporciona gráficos detalhados e desempenho fluido.",
 
                 "RTX 5060": "A RTX 5060 é uma placa de vídeo de alta performance, perfeita para jogos modernos em Full HD Ultra e 2K. Com 8GB de memória GDDR7 e tecnologias como Ray Tracing e DLSS, proporciona gráficos detalhados e desempenho fluido.",
 
-                "RTX 5070 Ti": "A GeForce RTX 5070 Ti possui 16GB de memória GDDR7 e interface de 256-bit.",
+                "RTX 5070 Ti": "A GeForce RTX 5070 Ti é uma placa de vídeo de altíssima performance, perfeita para jogos em 2K e 4K. Com 16GB de memória GDDR7, Ray Tracing e DLSS 4, proporciona gráficos detalhados e desempenho fluido.",
 
                 "RTX 5070": "A RTX 5070 é uma placa de vídeo de altíssima performance, perfeita para jogos em 2K e 4K. Com 12GB de memória GDDR7 e tecnologias como Ray Tracing e DLSS, proporciona gráficos detalhados e desempenho fluido.",
 
@@ -1381,7 +1381,7 @@ table.fps-table {
 
                 "GTX 1050 Ti": "A GTX 1050 Ti é uma placa de vídeo de alta performance, perfeita para jogos em HD. Com 4GB de memória GDDR5, proporciona gráficos detalhados e desempenho fluido.",
 
-                "RX 7600": "A Radeon RX 7600 possui 8GB de memória GDDR6 e interface de 128-bit.",
+                "RX 7600": "A Radeon RX 7600 é uma placa de vídeo de alta performance, perfeita para jogos em Full HD e 2K. Com 8GB de memória GDDR6, Ray Tracing e tecnologia FSR, proporciona gráficos detalhados e desempenho fluido.",
 
                 "RX 6600": "A RX 6600 é uma placa de vídeo de alta performance, perfeita para jogos em Full HD. Com 8GB de memória GDDR6, proporciona gráficos detalhados e desempenho fluido.",
 
@@ -1415,9 +1415,9 @@ table.fps-table {
 
                 "MegalonPreto": "O Gabinete Gamer Clanm Megalon Night é um mini tower em aço SPCC com painel lateral em vidro de 3 mm, suporte para placas-mãe mini-ITX e mATX e até 5 ventoinhas (3 inclusas).",
 
-                "NightGroddPreto": "Gabinete Mini-Tower preto com lateral de vidro e 5 fans.",
+                "NightGroddPreto": "O Gabinete Gamer Clanm Night Grodd é um mini tower em aço SPCC com painéis em vidro temperado de 3 mm, suporte para placas-mãe Mini-ITX e mATX e até 7 ventoinhas (5 inclusas).",
 
-                "MSIPanoM100R": "Gabinete Mini-Tower preto com lateral de vidro e 4 fans ARGB.",
+                "MSIPanoM100R": "O Gabinete Gamer MSI MAG PANO M100R PZ é um mini tower com vidro temperado panorâmico de 270°, suporte a placas Micro-ATX Back-connect, water cooler de até 360 mm e até 10 ventoinhas (4 ARGB inclusas).",
 
                 "GABINETE SETUP NINJA": "O gabinete oferece um design moderno, compacto e com excelente fluxo de ar, ideal para manter os componentes do seu PC refrigerados, lateral de vidro temperado e suportando fans adicionais.",
 
