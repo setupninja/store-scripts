@@ -94,14 +94,12 @@
     const finalPriceFormatted = formatBrlPrice(finalPrice);
     const savingsFormatted = formatBrlPrice(discountAmount);
 
-    const freightBadgeLabel = isFreeFreight
-        ? 'FRETE GRÁTIS'
-        : `FRETE ${couponData.discountText || formatBrlPrice(discountVal)}`.trim();
+    const freightDiscountLabel = couponData.discountText || formatBrlPrice(discountVal);
     const defaultStatusText = isFreight
-        ? (isFreeFreight ? 'Aplicar frete grátis' : `Aplicar no frete (${couponData.discountText || formatBrlPrice(discountVal)})`)
+        ? (isFreeFreight ? 'Frete grátis' : `Frete ${freightDiscountLabel}`)
         : 'Inserir cupom';
     const appliedStatusText = isFreight
-        ? (isFreeFreight ? 'Frete grátis aplicado!' : `Cupom de frete aplicado (${couponData.discountText || formatBrlPrice(discountVal)})`)
+        ? (isFreeFreight ? 'Frete grátis ✓' : `Frete ${freightDiscountLabel} ✓`)
         : `Cupom aplicado (-${savingsFormatted})`;
 
     const styleId = 'style-ninja-smart-pill';
@@ -112,6 +110,7 @@
           .ninja-smart-tag-container {
             display: inline-flex;
             align-items: center;
+            max-width: 100%;
             margin-top: 8px;
             margin-bottom: 6px;
             font-family: inherit;
@@ -120,11 +119,12 @@
           .ninja-smart-tag {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
+            max-width: 100%;
+            gap: 8px;
             background: #111217;
             border: 1px dashed rgba(255, 115, 0, 0.45);
             border-radius: 6px;
-            padding: 5px 12px 5px 10px;
+            padding: 5px 10px;
             cursor: pointer;
             box-shadow: none !important;
             transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
@@ -138,24 +138,31 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            min-width: 0;
+            flex: 1 1 auto;
           }
           .ninja-smart-tag svg {
             fill: none !important;
             stroke: #FF7300;
             width: 16px;
             height: 16px;
+            flex-shrink: 0;
             transition: stroke 0.2s ease;
           }
           .ninja-smart-tag-code {
             color: #FFFFFF;
             font-weight: 800;
             font-size: 13px;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.4px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
           .ninja-smart-tag-divider {
             width: 1px;
             height: 14px;
+            flex-shrink: 0;
             background: rgba(255, 255, 255, 0.12);
           }
           .ninja-smart-tag-status {
@@ -166,6 +173,8 @@
             align-items: center;
             gap: 4px;
             letter-spacing: 0.1px;
+            white-space: nowrap;
+            flex-shrink: 0;
           }
           .ninja-smart-tag.applied {
             background: #0E1310;
@@ -178,39 +187,51 @@
           }
           .ninja-smart-tag.is-freight {
             border-color: rgba(0, 206, 62, 0.45);
-            background: linear-gradient(135deg, #111217 0%, #0f1914 100%);
+            background: #111217;
+          }
+          .ninja-smart-tag.is-freight.applied {
+            background: #0E1310;
+            border-color: rgba(0, 206, 62, 0.5);
           }
           .ninja-smart-tag.is-freight:not(.applied):hover {
-            border-color: rgba(0, 206, 62, 0.8);
-            background: linear-gradient(135deg, #151820 0%, #112219 100%);
+            border-color: rgba(0, 206, 62, 0.75);
+            background: #151820;
           }
           .ninja-smart-tag.is-freight svg {
             stroke: #00CE3E;
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease;
+            transition: transform 0.3s ease, stroke 0.2s ease;
           }
           .ninja-smart-tag.is-freight:not(.applied):hover svg {
             transform: translateX(3px);
           }
-          .ninja-smart-tag-freight-badge {
-            background: rgba(0, 206, 62, 0.14);
-            color: #00CE3E;
-            border: 1px solid rgba(0, 206, 62, 0.35);
-            border-radius: 4px;
-            padding: 1px 6px;
-            font-size: 10.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            white-space: nowrap;
-          }
           @keyframes ninjaTruckDrive {
             0% { transform: translateX(0); opacity: 1; }
-            45% { transform: translateX(12px); opacity: 0; }
-            46% { transform: translateX(-10px); opacity: 0; }
+            45% { transform: translateX(10px); opacity: 0; }
+            46% { transform: translateX(-8px); opacity: 0; }
             100% { transform: translateX(0); opacity: 1; }
           }
           .ninja-smart-tag.is-freight.freight-animate svg {
-            animation: ninjaTruckDrive 0.65s ease-out;
+            animation: ninjaTruckDrive 0.6s ease-out;
+          }
+          @media (max-width: 520px) {
+            .ninja-smart-tag {
+              padding: 4px 8px;
+              gap: 6px;
+            }
+            .ninja-smart-tag svg {
+              width: 14px;
+              height: 14px;
+            }
+            .ninja-smart-tag-code {
+              font-size: 11.5px;
+              letter-spacing: 0.2px;
+            }
+            .ninja-smart-tag-divider {
+              height: 12px;
+            }
+            .ninja-smart-tag-status {
+              font-size: 11.5px;
+            }
           }
         `;
         document.head.appendChild(style);
@@ -283,15 +304,10 @@
             <path d="M15 15h.01"/>
           </svg>`;
 
-    const freightBadgeHtml = isFreight
-        ? `<span class="ninja-smart-tag-freight-badge">${freightBadgeLabel}</span>`
-        : '';
-
     wrapper.innerHTML = `
       <div class="ninja-smart-tag${isFreight ? ' is-freight' : ''}" id="ninja-smart-tag-btn" role="button"${couponData.description ? ` title="${couponData.description.replace(/"/g, '&quot;')}"` : ''}>
         <div class="ninja-smart-tag-left">
           ${iconSvg}
-          ${freightBadgeHtml}
           <span class="ninja-smart-tag-code">${couponData.code}</span>
         </div>
         <div class="ninja-smart-tag-divider"></div>
