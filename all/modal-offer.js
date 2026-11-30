@@ -464,6 +464,8 @@ class OfferModal extends HTMLElement {
             }
         }
 
+
+
         if (this.fileImgPrefix === null || this.fileImgPrefix === undefined) {
             if (typeof FILE_IMG_PREFIX !== "undefined") {
                 this.fileImgPrefix = FILE_IMG_PREFIX;
@@ -482,6 +484,8 @@ class OfferModal extends HTMLElement {
             (this.fileImgPrefix !== null && this.fileImgPrefix !== undefined)
         );
     }
+
+    
 
     render() {
         if (!this.hasGlobalConfig()) {
