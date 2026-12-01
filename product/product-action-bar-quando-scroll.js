@@ -120,10 +120,11 @@
     justify-content: space-between;
     align-items: center;
     background-color: #25252d;
-    padding: 10px 30px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 12px 30px;
     gap: 8px;
-    transition: bottom .5s ease-in-out;
-    box-shadow: 0 -6px 7px rgba(0,0,0,.2);
+    transition: bottom .4s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, .28);
 }
 
 .alternative-pd-style > div {
@@ -131,7 +132,7 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 16px;
     max-width: 1600px;
     margin: 0 auto;
     width: 100%;
@@ -144,41 +145,48 @@
 .alternative-pd-style .prices-div {
     display: flex;
     flex-direction: column;
+    gap: 2px;
 }
 
 .alternative-pd-style .prices-div span {
-    line-height: 22px;
+    line-height: 1.2;
 }
 
 .alternative-pd-style .prices-div .alternative-pd-discount {
-    color: #CF0000;
-    font-weight: 700;
+    color: #e05252;
+    font-weight: 600;
     text-decoration: line-through;
-    font-size: 18px;
-    margin-bottom: 3px;
+    font-size: 14px;
+    margin-bottom: 2px;
 }
 
 .alternative-pd-style .prices-div .alternative-pd-price {
     color: #00CE3E;
     font-weight: 700;
-    font-size: 22px;
+    font-size: 23px;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
 }
 
 .alternative-pd-style .prices-div .alternative-pd-price .pay-mth {
     color: #00CE3E;
     position: relative;
-    font-size: .55em;
-    opacity: .8;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    opacity: .85;
     text-decoration: none !important;
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
 }
 
 .alternative-pd-style .prices-div .alternative-pd-price .pay-mth::after {
     content: "";
-    width: 17px;
-    height: 17px;
+    width: 15px;
+    height: 15px;
     display: inline-block;
     background-color: #00CE3E;
     -webkit-mask: url('data:image/svg+xml;utf8,<svg fill="%2300CE3E" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><g stroke-width="0"/><g stroke-linecap="round" stroke-linejoin="round"/><path d="M11.917 11.71a2.05 2.05 0 0 1-1.454-.602l-2.1-2.1a.4.4 0 0 0-.551 0l-2.108 2.108a2.04 2.04 0 0 1-1.454.602h-.414l2.66 2.66c.83.83 2.177.83 3.007 0l2.667-2.668zM4.25 4.282c.55 0 1.066.214 1.454.602l2.108 2.108a.39.39 0 0 0 .552 0l2.1-2.1a2.04 2.04 0 0 1 1.453-.602h.253L9.503 1.623a2.127 2.127 0 0 0-3.007 0l-2.66 2.66h.414z"/><path d="m14.377 6.496-1.612-1.612a.3.3 0 0 1-.114.023h-.733c-.379 0-.75.154-1.017.422l-2.1 2.1a1.005 1.005 0 0 1-1.425 0L5.268 5.32a1.45 1.45 0 0 0-1.018-.422h-.9a.3.3 0 0 1-.109-.021L1.623 6.496c-.83.83-.83 2.177 0 3.008l1.618 1.618a.3.3 0 0 1 .108-.022h.901c.38 0 .75-.153 1.018-.421L7.375 8.57a1.034 1.034 0 0 1 1.426 0l2.1 2.1c.267.268.638.421 1.017.421h.733q.06.001.114.024l1.612-1.612c.83-.83.83-2.178 0-3.008z"/></svg>') no-repeat center / contain;
@@ -186,16 +194,19 @@
 }
 
 .alternative-pd-style .credit-card-price {
-    font-size: 15px;
+    font-size: 13.5px;
+    color: #b8b8c2;
+    margin-top: 2px;
 }
 
 .alternative-pd-style .credit-card-price .credit-card-parcel-hightlight {
     color: #ff7300;
-    font-size: 1.1em;
+    font-weight: 600;
+    font-size: 1.05em;
 }
 
 .alternative-pd-style .action-buy-product {
-    margin-top: 4px;
+    margin-top: 0;
 }
 
 .alternative-pd-style .action-buy-product button {
@@ -203,28 +214,40 @@
     justify-content: center;
     align-items: center;
     width: 200px;
-    height: 50px;
-    padding: 10px 20px;
+    height: 48px;
+    padding: 10px 24px;
     background-color: #00CE3E;
     color: #fff;
-    font-weight: 400;
-    font-size: 15px;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     border: 0;
+    border-radius: 6px;
     outline: 0;
-    box-shadow: 0 0 5px rgba(0,0,0,.4);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
     cursor: pointer;
+    transition: background-color .2s ease, transform .15s ease;
+}
+
+.alternative-pd-style .action-buy-product button:hover {
+    background-color: #00b837;
+}
+
+.alternative-pd-style .action-buy-product button:active {
+    transform: scale(0.98);
 }
 
 .alternative-pd-style #alternative-pd-action-buy-button.alt-buy-button-loading {
     background-color: #01aa34;
+    cursor: default;
 }
 
 .alternative-pd-style #alternative-pd-action-buy-button.alt-buy-button-loading svg {
     animation: loadingSpin 1s linear infinite;
-    width: 50px;
-    height: 50px;
-    opacity: .8;
+    width: 24px;
+    height: 24px;
+    opacity: .9;
 }
 
 @keyframes loadingSpin {
@@ -233,12 +256,12 @@
 }
 
 @media (max-width: 520px) {
-    .alternative-pd-style {padding: 10px;}
+    .alternative-pd-style {padding: 12px 16px;}
     .alternative-pd-style > div {flex-direction: column;align-items: stretch;gap: 10px;}
     .alternative-pd-style .price-container,
     .alternative-pd-style .action-buy-product {width: 100%;}
-    .alternative-pd-style .credit-card-price {font-size: 13px;}
-    .alternative-pd-style .action-buy-product button {width: 100%;}}`;
+    .alternative-pd-style .credit-card-price {font-size: 12.5px;}
+    .alternative-pd-style .action-buy-product button {width: 100%;height: 46px;}}`;
 
     function initTarget(target) {
         if (!target || initialized) return;
