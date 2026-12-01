@@ -119,7 +119,7 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    background-color: #18181f;
+    background-color: #0d0d0f;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     padding: 12px 30px;
     gap: 8px;
