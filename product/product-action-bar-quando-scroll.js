@@ -125,9 +125,24 @@
     gap: 8px;
     transition: bottom .4s cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: 0 -8px 20px rgba(0, 0, 0, .28);
+    overflow: hidden;
+}
+
+.alternative-pd-style::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.045;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="140" height="80" viewBox="0 0 140 80" fill="none"><path d="M0 80L80 0M60 80L140 0" stroke="%23ffffff" stroke-width="1"/><circle cx="35" cy="24" r="2" fill="%23ffffff"/><path d="M106 50v8M102 54h8" stroke="%23ffffff" stroke-width="1.2" stroke-linecap="round"/><rect x="64" y="34" width="10" height="10" rx="2" transform="rotate(45 69 39)" stroke="%23ffffff" stroke-width="1"/></svg>');
+    background-repeat: repeat;
+    background-size: 140px 80px;
 }
 
 .alternative-pd-style > div {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: row;
     justify-content: space-between;
