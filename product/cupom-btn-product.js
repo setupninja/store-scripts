@@ -393,6 +393,8 @@
 
             tagBtn.classList.add('applied');
             statusText.innerText = `Cupom aplicado (-${savingsFormatted})`;
+
+            await new Promise((resolve) => setTimeout(resolve, 1000));
             openNativeCartModal();
 
         } catch (err) {

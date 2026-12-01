@@ -99,9 +99,7 @@
                     ? `${currentTransition}, bottom .5s ease-in-out`
                     : "bottom .5s ease-in-out";
             }
-
             const targetBottom = bar.getBoundingClientRect().height + 10;
-
             this._el.style.bottom = dir === "up"
                 ? `${targetBottom}px`
                 : `${this._baseBottom}px`;
