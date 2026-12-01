@@ -134,10 +134,11 @@
     inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.025;
-    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="140" height="80" viewBox="0 0 140 80" fill="none"><path d="M0 80L80 0M60 80L140 0" stroke="%23ffffff" stroke-width="1"/><circle cx="35" cy="24" r="2" fill="%23ffffff"/><path d="M106 50v8M102 54h8" stroke="%23ffffff" stroke-width="1.2" stroke-linecap="round"/><rect x="64" y="34" width="10" height="10" rx="2" transform="rotate(45 69 39)" stroke="%23ffffff" stroke-width="1"/></svg>');
-    background-repeat: repeat;
-    background-size: 140px 80px;
+    opacity: 0.035;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="84" viewBox="0 0 1400 84" fill="none"><path d="M180 72L224 16M206 72L236 34" stroke="%23ffffff" stroke-width="1.2" stroke-linecap="round"/><circle cx="310" cy="24" r="5" stroke="%23ffffff" stroke-width="1.2"/><path d="M520 60h44l14-14" stroke="%23ffffff" stroke-width="1.2" stroke-linecap="round"/><rect x="680" y="20" width="12" height="12" rx="2" transform="rotate(45 686 26)" stroke="%23ffffff" stroke-width="1.2"/><path d="M840 52v10M835 57h10" stroke="%23ffffff" stroke-width="1.2" stroke-linecap="round"/><circle cx="960" cy="28" r="2.5" fill="%23ffffff"/><path d="M1080 66l28-36M1136 20h32l12 12" stroke="%23ffffff" stroke-width="1.2" stroke-linecap="round"/><polygon points="1260,48 1268,62 1252,62" stroke="%23ffffff" stroke-width="1.2" stroke-linejoin="round"/></svg>');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 1400px 84px;
 }
 
 .alternative-pd-style > div {
