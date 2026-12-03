@@ -420,7 +420,7 @@ document.addEventListener('DOMContentLoaded', function () {
 .caract-container .caract-text p {
     font-family: var(--sn-font-body) !important;
     font-weight: 400 !important;
-    font-size: 13px !important;
+    font-size: 14px !important;
     line-height: 1.55 !important;
     color: var(--sn-text-body) !important;
     padding: 0 !important;
