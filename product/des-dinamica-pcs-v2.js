@@ -235,6 +235,7 @@ document.addEventListener('DOMContentLoaded', function () {
     font-weight: 800;
     letter-spacing: 0.9px;
     text-transform: uppercase;
+    font-size: 14px;
     color: var(--sn-text-primary);
 }
 
@@ -1121,8 +1122,29 @@ table.fps-table {
     }
 }
 
+.caracts-pc .caract-highlight-viewer:focus-visible,
+.caracts-pc .caract-highlight:focus-visible,
+.caracts-pc .gt-without-stock:focus-visible,
+.caracts-pc .youtube-fallback-btn:focus-visible,
+.caracts-pc .observations a:focus-visible {
+    outline: 2px solid var(--sn-orange);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .caracts-pc .caract-container,
+    .caracts-pc .caract-highlight,
+    .caracts-pc .caract-highlight-viewer,
+    .caracts-pc .gt-without-stock,
+    .caracts-pc .gt-without-stock-desc,
+    .caracts-pc .scalePulse {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
 </style>
-<section class="caracts-pc">
+<section class="caracts-pc" aria-label="Características e desempenho do PC Gamer">
 
 <div class="saiba-mais-container">
 
@@ -1142,7 +1164,7 @@ table.fps-table {
 
 </div>
 
-<section class="benefits">
+<section class="benefits" aria-label="Benefícios Setup Ninja">
 
     <div class="benefit">
     <img loading="lazy" src="https://cdn.dooca.store/174137/files/badge3.png" alt="Pronto para jogar"
@@ -2048,6 +2070,43 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
             const secondRowContainers = document.createElement('div');
             secondRowContainers.classList.add('second-row-containers');
 
+            let highlightUid = 0;
+
+            function bindExpandableA11y(triggerEl, descEl, label) {
+                if (!triggerEl || !descEl) return;
+                const descId = `sn-expand-desc-${++highlightUid}`;
+                descEl.id = descId;
+                descEl.setAttribute('aria-hidden', 'true');
+
+                triggerEl.setAttribute('role', 'button');
+                triggerEl.setAttribute('tabindex', '0');
+                triggerEl.setAttribute('aria-expanded', 'false');
+                triggerEl.setAttribute('aria-controls', descId);
+                if (label) triggerEl.setAttribute('aria-label', label);
+
+                const setExpanded = (expanded) => {
+                    triggerEl.classList.toggle('is-hover', expanded);
+                    triggerEl.setAttribute('aria-expanded', String(expanded));
+                    descEl.setAttribute('aria-hidden', String(!expanded));
+                };
+
+                triggerEl.addEventListener('mouseenter', () => setExpanded(true));
+                triggerEl.addEventListener('mouseleave', () => setExpanded(false));
+                triggerEl.addEventListener('focus', () => setExpanded(true));
+                triggerEl.addEventListener('blur', () => setExpanded(false));
+                triggerEl.addEventListener('click', () => {
+                    setExpanded(!triggerEl.classList.contains('is-hover'));
+                });
+                triggerEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setExpanded(!triggerEl.classList.contains('is-hover'));
+                    } else if (e.key === 'Escape') {
+                        setExpanded(false);
+                    }
+                });
+            }
+
             function toggleAllHighlights() {
                 const allHighlightContainers = document.querySelectorAll('.caract-highlight, .gt-without-stock')
                 const allViewers = document.querySelectorAll('.caract-highlight-viewer')
@@ -2065,12 +2124,59 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
 
                 allViewers.forEach(viewer => {
                     viewer.src = highlightsAreVisible ? VIEWER_OPEN_ICON : VIEWER_CLOSED_ICON
+                    viewer.setAttribute('aria-pressed', String(!highlightsAreVisible))
+                    viewer.setAttribute(
+                        'aria-label',
+                        highlightsAreVisible
+                            ? 'Ocultar destaques sobre as imagens'
+                            : 'Mostrar destaques sobre as imagens'
+                    )
                     if (highlightsAreVisible) {
                         viewer.style.removeProperty('opacity')
                     } else {
                         viewer.style.opacity = 0.5
                     }
                 })
+            }
+
+            function attachHighlight(caractImage, foundHighlight, viewerBg) {
+                const caractHighlightContainer = document.createElement('div')
+                caractHighlightContainer.classList.add('caract-highlight-container')
+
+                const highlightContainer = document.createElement('div')
+                highlightContainer.style.background = COLORS[foundHighlight[1].cor]
+                highlightContainer.classList.add('caract-highlight')
+                highlightContainer.innerHTML = `
+        <div class="caract-highlight-header"> 
+            <img loading="lazy" src="${FILE_IMG_PREFIX + foundHighlight[1].img}" alt="" aria-hidden="true" />
+            <p class="caract-highlight-title">${foundHighlight[0]}</p>             
+            </div>
+            <div class="caract-highlight-desc hidden">
+            <p>${foundHighlight[1].desc}</p>
+            </div>
+            `
+                const descEl = highlightContainer.querySelector('.caract-highlight-desc')
+                bindExpandableA11y(highlightContainer, descEl, `Saiba mais sobre ${foundHighlight[0]}`)
+                caractHighlightContainer.appendChild(highlightContainer)
+
+                const caractHighlightViewer = document.createElement('img')
+                caractHighlightViewer.classList.add('caract-highlight-viewer')
+                if (viewerBg) caractHighlightViewer.style.background = viewerBg
+                caractHighlightViewer.src = VIEWER_OPEN_ICON
+                caractHighlightViewer.alt = 'Alternar visibilidade dos destaques'
+                caractHighlightViewer.setAttribute('role', 'button')
+                caractHighlightViewer.setAttribute('tabindex', '0')
+                caractHighlightViewer.setAttribute('aria-pressed', 'false')
+                caractHighlightViewer.setAttribute('aria-label', 'Ocultar destaques sobre as imagens')
+                caractHighlightViewer.addEventListener('click', toggleAllHighlights)
+                caractHighlightViewer.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        toggleAllHighlights()
+                    }
+                })
+                caractImage.appendChild(caractHighlightViewer)
+                caractImage.appendChild(caractHighlightContainer)
             }
 
             [selectedPc.gpu, selectedPc.cpu].forEach((componente, idx) => {
@@ -2085,7 +2191,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
                 ${componente == "Ryzen 5 5600GT" && gtOutStock ? `
                     <div class="gt-without-stock">
                         <div class="gt-without-stock-header">
-                            <div><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up preview-icon"><path d="m17 11-5-5-5 5"></path><path d="m17 18-5-5-5 5"></path></svg> <span>UPGRADE GRATUITO</span></div>
+                            <div><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up preview-icon"><path d="m17 11-5-5-5 5"></path><path d="m17 18-5-5-5 5"></path></svg> <span>UPGRADE GRATUITO</span></div>
                             <span>Ryzen 7 5700G</span>
                         </div>
                         <div class="gt-without-stock-desc">
@@ -2096,7 +2202,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
                 ${idx === 0 && selectedPc.cpu == "Ryzen 5 5600GT" && gtOutStock ? `
                     <div class="gt-without-stock">
                         <div class="gt-without-stock-header">
-                            <div><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up preview-icon"><path d="m17 11-5-5-5 5"></path><path d="m17 18-5-5-5 5"></path></svg> <span>UPGRADE GRATUITO</span></div>
+                            <div><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up preview-icon"><path d="m17 11-5-5-5 5"></path><path d="m17 18-5-5-5 5"></path></svg> <span>UPGRADE GRATUITO</span></div>
                             <span>Vega 8</span>
                         </div>
                         <div class="gt-without-stock-desc">
@@ -2108,48 +2214,17 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
 
                 const gtWithoutStockEl = caractImage.querySelector('.gt-without-stock')
                 if (gtWithoutStockEl) {
-                    gtWithoutStockEl.addEventListener('mouseenter', () => {
-                        gtWithoutStockEl.classList.add('is-hover')
-                    })
-                    gtWithoutStockEl.addEventListener('mouseleave', () => {
-                        gtWithoutStockEl.classList.remove('is-hover')
-                    })
+                    bindExpandableA11y(
+                        gtWithoutStockEl,
+                        gtWithoutStockEl.querySelector('.gt-without-stock-desc'),
+                        'Detalhes do upgrade gratuito'
+                    )
                 }
 
                 const foundHighlight = caractsHighlightEntries.find(([, value]) => value.regex.test(componente))
 
                 if (foundHighlight) {
-                    const caractHighlightContainer = document.createElement('div')
-                    caractHighlightContainer.classList.add('caract-highlight-container')
-
-                    const highlightContainer = document.createElement('div')
-                    highlightContainer.style.background = COLORS[foundHighlight[1].cor]
-                    highlightContainer.classList.add('caract-highlight')
-                    highlightContainer.innerHTML = `
-        <div class="caract-highlight-header"> 
-            <img loading="lazy" src="${FILE_IMG_PREFIX + foundHighlight[1].img}" alt="${foundHighlight[0]}" />
-            <p class="caract-highlight-title">${foundHighlight[0]}</p>             
-            </div>
-            <div class="caract-highlight-desc hidden">
-            <p>${foundHighlight[1].desc}</p>
-            </div>
-            `
-                    highlightContainer.addEventListener('mouseenter', () => {
-                        highlightContainer.classList.add('is-hover')
-                    })
-
-                    highlightContainer.addEventListener('mouseleave', () => {
-                        highlightContainer.classList.remove('is-hover')
-                    })
-                    caractHighlightContainer.appendChild(highlightContainer)
-
-                    const caractHighlightViewer = document.createElement('img')
-                    caractHighlightViewer.classList.add('caract-highlight-viewer')
-                    caractHighlightViewer.src = VIEWER_OPEN_ICON
-                    caractHighlightViewer.addEventListener('click', toggleAllHighlights)
-                    caractImage.appendChild(caractHighlightViewer)
-
-                    caractImage.appendChild(caractHighlightContainer)
+                    attachHighlight(caractImage, foundHighlight)
                 }
 
 
@@ -2238,38 +2313,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
                 const foundHighlight = caractsHighlightEntries.find(([, value]) => value.regex.test(componente))
 
                 if (foundHighlight) {
-                    const caractHighlightContainer = document.createElement('div')
-                    caractHighlightContainer.classList.add('caract-highlight-container')
-
-                    const highlightContainer = document.createElement('div')
-                    highlightContainer.style.background = COLORS[foundHighlight[1].cor]
-                    highlightContainer.classList.add('caract-highlight')
-                    highlightContainer.innerHTML = `
-        <div class="caract-highlight-header"> 
-        <img loading="lazy" src="${FILE_IMG_PREFIX + foundHighlight[1].img}" alt="${foundHighlight[0]}" />
-            <p class="caract-highlight-title">${foundHighlight[0]}</p>             
-            </div>
-            <div class="caract-highlight-desc hidden">
-            <p>${foundHighlight[1].desc}</p>
-            </div>
-            `
-                    highlightContainer.addEventListener('mouseenter', () => {
-                        highlightContainer.classList.add('is-hover')
-                    })
-
-                    highlightContainer.addEventListener('mouseleave', () => {
-                        highlightContainer.classList.remove('is-hover')
-                    })
-                    caractHighlightContainer.appendChild(highlightContainer)
-
-                    const caractHighlightViewer = document.createElement('img')
-                    caractHighlightViewer.classList.add('caract-highlight-viewer')
-                    caractHighlightViewer.style.background = COLORS.cinza
-                    caractHighlightViewer.src = VIEWER_OPEN_ICON
-                    caractHighlightViewer.addEventListener('click', toggleAllHighlights)
-                    caractImage.appendChild(caractHighlightViewer)
-
-                    caractImage.appendChild(caractHighlightContainer)
+                    attachHighlight(caractImage, foundHighlight, COLORS.cinza)
                 }
 
                 const caractText = document.createElement('div');
@@ -2313,6 +2357,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
             if (selectedPc.fps) {
                 const fpsContainer = document.createElement('section')
                 fpsContainer.classList.add('fpsContainer')
+                fpsContainer.setAttribute('aria-labelledby', 'confira-desempenho')
 
                 const gamesFps = {
                     "Shadow III": {
@@ -3082,7 +3127,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
         <td class="fps-game-cell">
             <div class="fps-game-wrap">
                 <div class="fps-game-logo">
-                    <img loading="lazy" class="game-img" src="${FILE_IMG_PREFIX + gamesImgs[game]}" alt="${gameTitle}" />
+                    <img loading="lazy" class="game-img" src="${FILE_IMG_PREFIX + gamesImgs[game]}" alt="" aria-hidden="true" />
                 </div>
                 <span class="fps-game-name">${gameTitle}</span>
             </div>
@@ -3093,7 +3138,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
                 <span class="fps-value-hint">Estimativa</span>
                 <span class="fps-value-badge"><strong>${fps}+</strong> FPS</span>
             </div>
-            <div class="bar-container">
+            <div class="bar-container" aria-hidden="true">
                 <div class="bar-fill" style="width: ${barPercent}%;"></div>
             </div>
         </td>
@@ -3123,11 +3168,11 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
 
     <div class="table-column">
 
-    <table class="fps-table">
+    <table class="fps-table" aria-label="Estimativa de desempenho em FPS por jogo">
         <thead>
         <tr>
-            <th>Jogo</th>
-            <th>Desempenho</th>
+            <th scope="col">Jogo</th>
+            <th scope="col">Desempenho</th>
         </tr>
         </thead>
 
@@ -3145,7 +3190,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
                 <div class="youtube-fallback">
                     <img class="youtube-fallback-thumb" src="https://i.ytimg.com/vi/${ytbVideoId}/hqdefault.jpg" alt="Preview do vídeo no YouTube" />
                     <div class="youtube-fallback-content">
-                        <a class="youtube-fallback-btn" href="${ytbWatchUrl}" target="_blank" rel="noopener noreferrer">
+                        <a class="youtube-fallback-btn" href="${ytbWatchUrl}" target="_blank" rel="noopener noreferrer" aria-label="Assistir vídeo de desempenho no YouTube (abre em nova aba)">
                             Assistir no YouTube &#8599;
                         </a>
                         <p class="youtube-fallback-note">O embed do YouTube exige HTTP/HTTPS (Erro 153 em <code>file://</code>). Abra via servidor local (ex.: Live Server) para testar o player embutido.</p>
@@ -3155,7 +3200,7 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
                 <iframe
                     id="dynamic-desc-ytb-player"
                     src="${ytbEmbedUrl}"
-                    title="YouTube video player"
+                    title="Vídeo de desempenho do ${selectedPc.alias || selectedPc.name} no YouTube"
                     frameborder="0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     referrerpolicy="strict-origin-when-cross-origin"
@@ -3214,12 +3259,13 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
 
             const observationsContainer = document.createElement('section');
             observationsContainer.classList.add('observations')
+            observationsContainer.setAttribute('aria-label', 'Garantia e observações')
             observationsContainer.innerHTML = `
         <p>Oferecemos 12 meses de garantia: 3 meses diretamente conosco e 9 meses de garantia com a fabricante do(s) componente(s).</p>
 
         <p>Não perca a oportunidade de experimentar jogos em um novo nível de desempenho e qualidade visual. Compre agora na Setup Ninja e leve para casa um produto de alta qualidade! Na Setup Ninja, oferecemos as marcas e
             modelos mais renomados do mercado, garantindo excelência em cada escolha. Caso tenha qualquer dúvida, <a
-            href="${linkWhatsaapp}">clique aqui</a> para entrar em contato.
+            href="${linkWhatsaapp}" aria-label="Entrar em contato pelo WhatsApp da Setup Ninja">clique aqui</a> para entrar em contato.
         </p>
 
         <p class="illustrative-image-txt">Obs.: As imagens utilizadas no anúncio são apenas ilustrativas.</p>
