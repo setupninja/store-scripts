@@ -87,7 +87,10 @@
 
     if (discountAmount <= 0) return;
 
-    const finalPrice = Math.max(0, originalPrice - discountAmount);
+    const priceAfterCoupon = Math.max(0, originalPrice - discountAmount);
+    const finalPrice = couponData.hasPixDiscount === true
+        ? priceAfterCoupon * 0.85
+        : priceAfterCoupon;
     const finalPriceFormatted = formatBrlPrice(finalPrice);
     const savingsFormatted = formatBrlPrice(discountAmount);
 
