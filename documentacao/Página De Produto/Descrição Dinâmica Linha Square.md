@@ -1,28 +1,18 @@
-# `product/desc-dinamica-pc-square.js` — Descrição Dinâmica da Linha Square
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `product/desc-dinamica-pc-square.js` adapta dinamicamente as fotos dos componentes e as cores de destaque na descrição exclusiva da linha **PC Gamer Square** conforme a cor selecionada na URL.
 
-Script exclusivo para os computadores **PC Gamer Square**, trocando dinamicamente as fotos das peças e as cores de destaque conforme a cor selecionada na URL.
+# Como é feito
 
----
+1. Extrai a cor da URL após o trecho `geometric-` (`verde`, `preto`, `branco` ou `amarelo`), usando `branco` como fallback.
+2. Atualiza o `src` das imagens do gabinete, ângulos do gabinete, placa de vídeo, placa-mãe, memória RAM, SSD, fonte e processador para os arquivos correspondentes àquela cor.
+3. Aplica a cor temática nos blocos de detalhe (`#1aff00` para verde, `rgb(0, 97, 223)` para preto, `rgb(255, 255, 255)` para branco e `#fff000` para amarelo).
 
-## 🎯 O que ele faz
-1. **Detecta a cor pela URL:** Lê o trecho após `geometric-` (`verde`, `preto`, `branco` ou `amarelo`). Se não encontrar, usa `branco` como padrão.
-2. **Atualiza as imagens:** Substitui o `src` das fotos de gabinete, placa de vídeo, placa-mãe, RAM, SSD, fonte, processador e ângulos do gabinete pela variação correspondente.
-3. **Aplica cor temática:** Atualiza a cor de destaque dos blocos conforme a variação:
-   - Verde: `#1aff00`
-   - Preto: `rgb(0, 97, 223)`
-   - Branco: `rgb(255, 255, 255)`
-   - Amarelo: `#fff000`
+# Regras, detalhes e nuances
 
----
+- **Condição de ativação:** Só executa se a URL contiver `pc-gamer-square` e o container `.stpnj-desc-main-div` existir na página.
+- **Separação da V2:** A linha Square usa gabinetes geométricos com acabamento visual próprio incompatível com o template padrão de `des-dinamica-pcs-v2.js`.
 
-## ⚙️ Regras e Nuances Importantes
-- **Páginas Ativas:** Só executa se a URL contiver `pc-gamer-square` e existir o container `.stpnj-desc-main-div`.
-- **Motivo da separação:** A linha Square usa gabinetes geométricos e acabamento visual próprio que não segue o layout da descrição padrão.
+## Documentações Relacionadas
 
----
-
-## 🔗 Documentações Relacionadas
-- [Descrição Dinâmica dos Computadores (Versão 2)](Descrição%20Dinâmica%20Dos%20Computadores%20Versão%202.md) — Usada nos demais modelos de computadores da loja.
-- [Fluxos Integrados Entre Scripts](../Fluxos%20Integrados/Fluxos%20Integrados%20Entre%20Scripts.md) — Visão geral do fluxo de descrições dinâmicas.
+- [Descrição Dinâmica Dos Computadores Versão 2](Descrição%20Dinâmica%20Dos%20Computadores%20Versão%202.md)

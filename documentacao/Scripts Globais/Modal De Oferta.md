@@ -1,35 +1,22 @@
-# `all/modal-offer.js` — Modal de Oferta (Exit Intent)
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `all/modal-offer.js` implementa o Web Component `<offer-modal>` para exibir uma oferta relâmpago com desconto no PIX quando o visitante em desktop demonstra intenção de sair da loja.
 
-Pop-up de oferta relâmpago implementado como Web Component nativo (`<offer-modal>`) que abre quando o visitante tenta sair do site em computadores.
+# Como é feito
 
----
+1. Encapsula HTML e CSS em um Shadow DOM dentro do custom element `offer-modal`.
+2. Consome as variáveis globais `ACTUAL_PROMOTION`, `MODAL_POPUP_PRODUCTS` e `FILE_IMG_PREFIX` para aplicar imagem de fundo, cor base, logo da campanha e sortear um produto ativo (`on !== false`).
+3. Escuta o evento `mouseleave` no `document` e abre o modal quando o cursor sai pelo topo (`event.clientY <= 0` ou `!event.relatedTarget`).
+4. Calcula e exibe o preço original (`pc`), percentual de desconto e valor à vista no PIX (`p * 0.85`), anexando `?utm_source=modal-oferta` à URL do produto.
 
-## 🎯 O que ele faz
-1. **Detecta intenção de saída:** Quando o cursor sai pelo topo da janela (`clientY <= 0` ou `!event.relatedTarget`), o modal é aberto.
-2. **Sorteia uma oferta ativa:** Escolhe aleatoriamente um produto ativo (`on !== false`) da lista global `MODAL_POPUP_PRODUCTS.products` e exibe foto, nome, preço original (`pc`), percentual de desconto e preço à vista no PIX (`p * 0.85`).
-3. **Adiciona UTM:** Anexa automaticamente `?utm_source=modal-oferta` ao link do produto.
-4. **Área clicável:** Clicar em qualquer parte do conteúdo do modal (exceto no botão de fechar) redireciona na mesma aba (`window.location.href`) para a página do produto.
+# Regras, detalhes e nuances
 
----
+- **Tempo mínimo na página:** O gatilho de saída só é habilitado após **120 segundos** (`120000ms`); saídas anteriores são ignoradas.
+- **Restrição de tela:** Não abre em viewports menores ou iguais a `900px` (`window.innerWidth <= 900`).
+- **Frequência por sessão:** Ao abrir, grava `sessionStorage.setItem("modal_offer_shown", "true")` e remove o listener de `mouseleave`, exibindo no máximo uma vez por sessão.
+- **Clique no modal:** Clicar em qualquer ponto da área `.content` (exceto no botão `#close-modal` ou `.close-pop-up`) redireciona na mesma aba (`window.location.href`) para o produto sorteado.
 
-## ⚙️ Regras e Nuances Importantes
-- **Tempo mínimo:** O modal só fica elegível após **2 minutos** (`120000ms`) na página. Antes disso, a saída do mouse é ignorada.
-- **Apenas Desktop:** Não abre em telas menores ou iguais a 900px (`window.innerWidth <= 900`).
-- **Uma vez por sessão:** Grava `sessionStorage.setItem("modal_offer_shown", "true")` ao abrir, evitando reexibição na mesma sessão.
-- **Shadow DOM e visual:** HTML e CSS ficam isolados em Shadow Root, com imagem de fundo configurada na campanha e gradiente escuro sobreposto para contraste.
+## Documentações Relacionadas
 
----
-
-## 📦 Variáveis Globais Utilizadas
-- `ACTUAL_PROMOTION`: Define a imagem de fundo (`offersPopupBg`), cor base (`rectColor`) e logo da campanha (`logo`).
-- `MODAL_POPUP_PRODUCTS`: Lista de produtos elegíveis (`products: [{ n, p, pc, u, i, cn, on }]`) e logo fallback (`logoImg`).
-- `FILE_IMG_PREFIX`: Prefixo da URL do CDN onde as imagens estão hospedadas.
-
----
-
-## 🔗 Documentações Relacionadas
-- [Estilo da Etiqueta Promocional](../Página%20De%20Produto/Estilo%20Da%20Etiqueta%20Promocional.md) — Consome as mesmas configurações de `ACTUAL_PROMOTION`.
-- [Mini Banner Informativo](../Página%20De%20Produto/Mini%20Banner%20Informativo.md) — Exibe o banner da mesma campanha ativa.
-- [Fluxos Integrados Entre Scripts](../Fluxos%20Integrados/Fluxos%20Integrados%20Entre%20Scripts.md) — Fluxo unificado de campanhas promocionais.
+- [Estilo Da Etiqueta Promocional](../Página%20De%20Produto/Estilo%20Da%20Etiqueta%20Promocional.md)
+- [Mini Banner Informativo](../Página%20De%20Produto/Mini%20Banner%20Informativo.md)

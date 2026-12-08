@@ -1,27 +1,19 @@
-# `product/mini-banner-info.js` — Mini Banner Informativo
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `product/mini-banner-info.js` exibe o mini banner da campanha promocional ativa na área de informações do produto, mantendo um efeito de carregamento (*skeleton*) enquanto a imagem baixa.
 
-Carrega o mini banner da campanha promocional ativa na área de informações do produto, com *skeleton loading* durante o download da imagem.
+# Como é feito
 
----
+1. No `DOMContentLoaded`, lê `ACTUAL_PROMOTION.productBanner` e monta a URL completa usando `FILE_IMG_PREFIX`.
+2. Mantém `#setupHighlightSkeleton` visível até o disparo do `onload` da imagem, quando oculta o skeleton e revela `#setupHighlightLink`.
+3. Configura o link de destino para `https://www.setupninja.com.br/promocao?utm_source=product_minibanner`.
 
-## 🎯 O que ele faz
-1. **Monta a URL do banner:** Combina `FILE_IMG_PREFIX` com `ACTUAL_PROMOTION.productBanner`.
-2. **Skeleton Loader:** Mantém `#setupHighlightSkeleton` visível até a imagem terminar de carregar.
-3. **Exibição ou fallback:**
-   - No `onload`: oculta o skeleton e exibe `#setupHighlightLink`.
-   - No `onerror`: oculta `#setupHighlightWrapper` para não exibir imagem quebrada.
-4. **Link com UTM:** Aponta para `https://www.setupninja.com.br/promocao?utm_source=product_minibanner`.
+# Regras, detalhes e nuances
 
----
+- **Condição de ativação:** Só executa quando existem `#setupHighlightWrapper` na página e `ACTUAL_PROMOTION.productBanner` definido.
+- **Tratamento de erro:** Se a imagem falhar (`onerror`), oculta todo o container `#setupHighlightWrapper` para não exibir imagem quebrada.
 
-## ⚙️ Regras e Nuances Importantes
-- **Condição de execução:** Roda no `DOMContentLoaded` somente quando `#setupHighlightWrapper` existe na página e `ACTUAL_PROMOTION.productBanner` está definido.
+## Documentações Relacionadas
 
----
-
-## 🔗 Documentações Relacionadas
-- [Estilo da Etiqueta Promocional](Estilo%20Da%20Etiqueta%20Promocional.md) — Tag oficial da mesma campanha ativa em `ACTUAL_PROMOTION`.
-- [Modal de Oferta](../Scripts%20Globais/Modal%20De%20Oferta.md) — Modal de saída que também usa `ACTUAL_PROMOTION`.
-- [Fluxos Integrados Entre Scripts](../Fluxos%20Integrados/Fluxos%20Integrados%20Entre%20Scripts.md) — Fluxo unificado de campanhas promocionais.
+- [Estilo Da Etiqueta Promocional](Estilo%20Da%20Etiqueta%20Promocional.md)
+- [Modal De Oferta](../Scripts%20Globais/Modal%20De%20Oferta.md)

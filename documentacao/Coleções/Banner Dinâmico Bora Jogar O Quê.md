@@ -1,28 +1,21 @@
-# `collection/banner-dinamico-bora-jogar-o-que.js` — Banner Dinâmico "Bora Jogar O Quê?"
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `collection/banner-dinamico-bora-jogar-o-que.js` substitui o banner padrão da coleção `/computadores` por um banner temático com os jogos escolhidos pelo cliente no quiz da Home.
 
-Substitui o banner padrão da página `/computadores` por uma colagem dinâmica dos jogos selecionados pelo cliente no quiz da Página Inicial.
+# Como é feito
 
----
+1. Lê o parâmetro `game_label` da query string na rota `/computadores`.
+2. Remove o conteúdo padrão de `.collection-banner .container-fluid` e injeta o banner customizado.
+3. Monta uma colagem horizontal com imagens dos jogos selecionados inclinadas em 15 graus (`skewX`) e gera o título dinâmico (ex.: *"PCs GAMER PARA CS:2 E VALORANT"*).
+4. Monitora `.collection-content` via `MutationObserver` para rolar a página suavemente até a grade de produtos assim que carregar.
 
-## 🎯 O que ele faz
-1. **Lê os jogos da URL:** Captura o parâmetro `?game_label=...` na rota `/computadores`.
-2. **Substitui o banner padrão:** Remove `.collection-banner .container-fluid` e injeta o banner customizado.
-3. **Colagem com corte diagonal:** Renderiza as imagens dos jogos escolhidos lado a lado com inclinação de 15 graus (`skewX`).
-4. **Título dinâmico:** Gera um título contextualizado com os jogos ativos (ex.: *"PCs GAMER PARA CS:2 E VALORANT"*).
-5. **Rolagem automática:** Quando `.collection-content` termina de carregar, rola suavemente até a grade de produtos.
+# Regras, detalhes e nuances
 
----
-
-## ⚙️ Regras e Nuances Importantes
 - **Slugs suportados:** `cs` (CS:2), `fortnite`, `valorant`, `gta` (GTA V), `bf6` (Battlefield 6), `cod` (Warzone), `lol` (League of Legends) e `freefire`.
-- **Tratamento de bordas:** Aplica classes (`hide-corner` ou `single-hide-corner`) para impedir que o corte diagonal vaze fora da moldura.
-- **Timeout do Observer:** Desconecta o `MutationObserver` assim que encontra o conteúdo ou após no máximo 10 segundos.
+- **Ajuste de bordas:** Aplica classes como `hide-corner` ou `single-hide-corner` para impedir que o corte diagonal vaze fora do container.
+- **Timeout do Observer:** Desconecta o `MutationObserver` assim que realiza a rolagem ou após o limite de 10 segundos.
 
----
+## Documentações Relacionadas
 
-## 🔗 Documentações Relacionadas
-- [Quiz Bora Jogar O Quê?](../Página%20Inicial/Quiz%20Bora%20Jogar%20O%20Quê.md) — Ferramenta da Home que gera a URL com `game_label`.
-- [Remover Banner em Filtro de Jogos](Remover%20Banner%20Em%20Filtro%20De%20Jogos.md) — Oculta os banners e carrosséis genéricos para destacar este banner.
-- [Fluxos Integrados Entre Scripts](../Fluxos%20Integrados/Fluxos%20Integrados%20Entre%20Scripts.md) — Visão completa do fluxo de recomendação por jogos.
+- [Quiz Bora Jogar O Quê?](../Página%20Inicial/Quiz%20Bora%20Jogar%20O%20Quê.md)
+- [Remover Banner Em Filtro De Jogos](Remover%20Banner%20Em%20Filtro%20De%20Jogos.md)

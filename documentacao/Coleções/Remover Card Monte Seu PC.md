@@ -1,22 +1,18 @@
-# `collection/remover-monte-seu-pc-card.js` — Remover Card "Monte Seu PC"
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `collection/remover-monte-seu-pc-card.js` remove o card do produto **"Monte seu PC"** das vitrines de computadores prontos nas páginas de coleção.
 
-Remove o card do produto **"Monte seu PC"** das vitrines de computadores prontos nas páginas de coleção.
+# Como é feito
 
----
+1. Observa a renderização da grade de produtos com `MutationObserver`.
+2. Procura títulos (`.product-card .product-title p.text`) que contenham o texto `"MONTE SEU PC:"`.
+3. Localiza a coluna pai (`.col-6`) correspondente e a remove do DOM com `.remove()`.
 
-## 🎯 O que ele faz
-1. **Monitora a grade de produtos:** Usa `MutationObserver` para acompanhar a renderização dos cards.
-2. **Identifica o card pelo título:** Quando encontra um título (`.product-card .product-title p.text`) contendo `"MONTE SEU PC:"`, localiza a coluna pai (`.col-6`) e a remove do DOM.
-3. **Encerra a observação:** Desconecta o observador após remover o card ou ao atingir o limite de segurança de 20 segundos.
+# Regras, detalhes e nuances
 
----
+- **Motivo de negócio:** O "Monte seu PC" é cadastrado como produto no catálogo para viabilizar o fluxo de pedido do configurador, mas não deve ser exibido como um computador pronto de preço fixo nas listagens comuns.
+- **Encerramento:** Desconecta o observador assim que remove o card ou ao atingir o limite de segurança de 20 segundos.
 
-## ⚙️ Regras e Nuances Importantes
-- **Motivo:** O "Monte seu PC" precisa existir como produto no catálogo para integrar o fluxo de pedidos, mas não deve aparecer misturado aos PCs pré-montados com preço fixo.
+## Documentações Relacionadas
 
----
-
-## 🔗 Documentações Relacionadas
-- [Botões Monte Seu PC](../Blog/Botões%20Monte%20Seu%20PC.md) — Divulgação intencional da ferramenta dentro dos artigos do blog.
+- [Botões Monte Seu PC](../Blog/Botões%20Monte%20Seu%20PC.md)

@@ -1,25 +1,19 @@
-# `blog/botoes-monte-seu-pc.js` — Botões "Monte Seu PC" no Blog
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `blog/botoes-monte-seu-pc.js` promove a ferramenta **"Monte seu PC"** dentro dos artigos do blog, direcionando leitores para o configurador com rastreamento da origem.
 
-Insere chamadas promocionais para a ferramenta **"Monte seu PC"** dentro dos artigos do blog da loja.
+# Como é feito
 
----
+1. Verifica se existem o elemento `.blog` e a classe `page--blog-post` no `body`.
+2. Extrai o slug do artigo pela URL para compor os parâmetros de UTM.
+3. Injeta um card extra no final do bloco lateral "Veja Também" (`.blog-filter .blog-filter-item .posts`) com banner e link para `/monte-seu-pc`.
+4. Insere uma chamada em texto antes das tags do artigo destacando montagem sob medida, garantia e 15% no PIX, com botão para `/monte-seu-pc`.
 
-## 🎯 O que ele faz
-1. **No feed lateral ("Veja Também"):** Adiciona um card extra no final da lista (`.blog-filter .blog-filter-item .posts`) com banner e link direto para `/monte-seu-pc`.
-2. **Antes das Tags do Post:** Insere uma caixa destacando montagem sob medida, garantia e 15% de desconto no PIX, com botão para `/monte-seu-pc`.
+# Regras, detalhes e nuances
 
----
+- **Rastreamento UTM:** O link lateral recebe `?utm_source=blog-{slug}` e o bloco antes das tags recebe `?utm_source=blog_tags-{slug}`.
+- **Execução controlada:** Usa `MutationObserver` para aguardar a renderização dos dois pontos de inserção e desconecta o observador assim que ambos são preenchidos.
 
-## ⚙️ Regras e Nuances Importantes
-- **Páginas Ativas:** Só executa quando existe o elemento `.blog` e o `body` possui a classe `page--blog-post`.
-- **Rastreamento UTM:** Os links gerados incluem automaticamente o slug do artigo atual:
-  - Feed lateral: `?utm_source=blog-{slug}`
-  - Bloco antes das tags: `?utm_source=blog_tags-{slug}`
-- **MutationObserver com desconexão automática:** Observa o carregamento dos elementos do blog e se desconecta assim que os dois blocos são inseridos.
+## Documentações Relacionadas
 
----
-
-## 🔗 Documentações Relacionadas
-- [Remover Card Monte Seu PC](../Coleções/Remover%20Card%20Monte%20Seu%20PC.md) — Oculta o produto "Monte seu PC" da grade comum de computadores nas coleções.
+- [Remover Card Monte Seu PC](../Coleções/Remover%20Card%20Monte%20Seu%20PC.md)

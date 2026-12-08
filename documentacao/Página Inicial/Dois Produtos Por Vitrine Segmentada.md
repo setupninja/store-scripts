@@ -1,35 +1,24 @@
-# `home/2-produtos-por-vitrine-segmentada.js` — Dois Produtos por Vitrine Segmentada
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `home/2-produtos-por-vitrine-segmentada.js` reconfigura o Owl Carousel das vitrines segmentadas da Página Inicial para controlar quantos produtos são exibidos por linha em cada largura de tela.
 
-Reconfigura o Owl Carousel das vitrines segmentadas da Página Inicial para controlar quantos produtos aparecem por linha em cada tamanho de tela.
+# Como é feito
 
----
-
-## 🎯 O que ele faz
-1. **Seleciona os carrosséis:** Busca os sliders Starter, Advanced e Legend nas linhas Gamer e Completo:
+1. No `DOMContentLoaded`, seleciona os 6 carrosséis das linhas Gamer e Completo (Starter, Advanced e Legend):
    - `.vitrine-pcs-gamer-starter .products-tabs-slider`
    - `.vitrine-pcs-gamer-advanced .owl-carousel`
    - `.vitrine-pcs-gamer-legend .owl-carousel`
    - `.vitrine-pcs-completo-starter .products-tabs-slider`
    - `.vitrine-pcs-completo-advanced .owl-carousel`
    - `.vitrine-pcs-completo-legend .owl-carousel`
-2. **Reinicia instâncias antigas:** Dispara `destroy.owl.carousel` antes de aplicar a nova configuração para evitar duplicidade.
-3. **Define os breakpoints:**
-   - Até `359px`: **1 produto**
-   - `360px` a `639px`: **2 produtos**
-   - `640px` a `1219px`: **3 produtos**
-   - `1220px` a `1365px`: **4 produtos**
-   - `1366px+`: **5 produtos**
+2. Dispara `destroy.owl.carousel` caso já exista uma instância ativa no elemento.
+3. Reinicializa o Owl Carousel com os novos breakpoints de itens por linha.
 
----
+# Regras, detalhes e nuances
 
-## ⚙️ Regras e Nuances Importantes
-- **Dependências:** Exige jQuery (`$`) e Owl Carousel carregados previamente pelo tema.
-- **Execução:** Roda no `DOMContentLoaded`.
+- **Breakpoints aplicados:** até `359px` (**1 produto**), `360px` a `639px` (**2 produtos**), `640px` a `1219px` (**3 produtos**), `1220px` a `1365px` (**4 produtos**) e `1366px+` (**5 produtos**).
+- **Dependências:** Exige jQuery (`$`) e o plugin Owl Carousel carregados previamente pelo tema.
 
----
+## Documentações Relacionadas
 
-## 🔗 Documentações Relacionadas
-- [Vitrines Segmentadas](Vitrines%20Segmentadas.md) — Script principal que controla as abas, fundos e navegação dessas vitrines.
-- [Fluxos Integrados Entre Scripts](../Fluxos%20Integrados/Fluxos%20Integrados%20Entre%20Scripts.md) — Visão do fluxo conjunto das vitrines na Home.
+- [Vitrines Segmentadas](Vitrines%20Segmentadas.md)

@@ -1,28 +1,22 @@
-# `home/filtro-pcs.js` — Filtro Técnico de Computadores
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `home/filtro-pcs.js` disponibiliza na Página Inicial um filtro técnico com 4 seletores interdependentes (**Placa de Vídeo**, **Processador**, **Memória RAM** e **Armazenamento**) para buscar computadores por configuração exata.
 
-Filtro técnico na Página Inicial com 4 seletores interdependentes: **Placa de Vídeo**, **Processador**, **Memória RAM** e **Armazenamento**.
+# Como é feito
 
----
+1. Consome os dados pré-carregados na variável global `PCS_BAGY_DATA`.
+2. Extrai e popula as opções reais de GPU (`56095`), CPU (`56055`), Memória RAM (`54172`) e Armazenamento (`54143`).
+3. A cada seleção feita em um dos campos, recalcula os outros 3 seletores em tempo real para exibir apenas peças que existem combinadas no catálogo.
+4. Ao clicar em **"BUSCAR"**, monta a URL `/computadores?feature-...=...` com os filtros escolhidos e redireciona o usuário.
 
-## 🎯 O que ele faz
-1. **Lê o catálogo:** Consome os produtos da variável global `PCS_BAGY_DATA`.
-2. **Preenche os seletores:** Extrai as opções reais cadastradas para GPU (`56095`), CPU (`56055`), Memória RAM (`54172`) e Armazenamento (`54143`).
-3. **Filtro cruzado em tempo real:** Ao selecionar qualquer peça, recalcula os outros 3 seletores para listar apenas combinações que realmente existem no catálogo.
-4. **Busca direcionada:** Ao clicar em "BUSCAR", redireciona para `/computadores` com os parâmetros `feature-...` selecionados.
+# Regras, detalhes e nuances
 
----
+- **Trava de duplicidade:** Define `window.fltpc02ii = true` para evitar que o componente seja injetado mais de uma vez.
+- **Processamento sob demanda:** Só processa o catálogo na primeira interação com os seletores, evitando impacto no carregamento inicial da Home.
+- **Ordenação e destaque:** Ordena CPUs por família (Ryzen antes de Intel), memórias/SSDs por capacidade numérica e destaca peças recomendadas com `"🔥"`.
+- **Limpeza:** O botão "Limpar opções" restaura os 4 seletores ao estado inicial.
 
-## ⚙️ Regras e Nuances Importantes
-- **Trava de execução:** Usa `window.fltpc02ii = true` para evitar injeção duplicada.
-- **Carregamento sob demanda:** Só processa os dados quando o usuário interage com um dos seletores pela primeira vez, evitando peso extra na abertura da página.
-- **Destaques e ordenação:** Marca peças recomendadas com `"🔥"` e ordena CPUs por família (Ryzen antes de Intel) e memórias/SSDs por capacidade numérica.
-- **Limpeza rápida:** Inclui botão "Limpar opções" para resetar os 4 campos.
+## Documentações Relacionadas
 
----
-
-## 🔗 Documentações Relacionadas
-- [Quiz Bora Jogar O Quê?](Quiz%20Bora%20Jogar%20O%20Quê.md) — Alternativa guiada por jogos na mesma Página Inicial.
-- [Vitrines Segmentadas](Vitrines%20Segmentadas.md) — Vitrines exibidas na Home logo abaixo dos filtros.
-- [Botão Limpar Filtros](../Coleções/Botão%20Limpar%20Filtros.md) — Feature flag desativada nas páginas de coleção.
+- [Quiz Bora Jogar O Quê?](Quiz%20Bora%20Jogar%20O%20Quê.md)
+- [Botão Limpar Filtros](../Coleções/Botão%20Limpar%20Filtros.md)

@@ -1,25 +1,18 @@
-# `product/descricao-dinamica-dos-pcs.js` — Descrição Dinâmica dos Computadores (Legada)
+# Propósito
 
-[⬅ Voltar para o Índice Principal](../Índice%20Principal.md)
+O script `product/descricao-dinamica-dos-pcs.js` é a versão anterior (V1, minificada) da descrição dinâmica dos computadores, mantida no repositório para referência e compatibilidade histórica.
 
-Versão anterior e minificada do script de descrição dinâmica dos computadores.
+# Como é feito
 
----
+1. Identifica o modelo exclusivamente pelo `document.title`.
+2. Injeta cards ilustrados de hardware divididos por tiers de desempenho (B, A e S), tabela de estimativa de FPS, player do YouTube e botão de WhatsApp contextual.
 
-## 🎯 O que ele faz
-- Identifica o computador pelo título da página (`document.title`).
-- Injeta cards ilustrados das peças organizados por tiers de desempenho (B, A e S).
-- Exibe tabela de estimativa de FPS, player do YouTube e link direto de WhatsApp.
+# Regras, detalhes e nuances
 
----
+- **Diferença para a V2:** Não faz leitura do SKU (`REF:`), utiliza tipografia antiga (Open Sans / Poppins) e está minificado em linha única.
+- **Manutenção:** Novas linhas de PCs e melhorias visuais são aplicadas exclusivamente na Versão 2.
 
-## ⚖️ Diferenças para a Versão 2
-- **Identificação:** Esta versão usa apenas `document.title`; a [Versão 2](Descrição%20Dinâmica%20Dos%20Computadores%20Versão%202.md) combina título e SKU (`REF:`).
-- **Manutenção:** Está minificada em uma única linha; novas atualizações e linhas recentes são feitas exclusivamente na Versão 2.
+## Documentações Relacionadas
 
----
-
-## 🔗 Documentações Relacionadas
-- [Descrição Dinâmica dos Computadores (Versão 2)](Descrição%20Dinâmica%20Dos%20Computadores%20Versão%202.md) — Versão atual recomendada para manutenção.
-- [Descrição Dinâmica Linha Square](Descrição%20Dinâmica%20Linha%20Square.md) — Script específico para modelos PC Gamer Square.
-- [Fluxos Integrados Entre Scripts](../Fluxos%20Integrados/Fluxos%20Integrados%20Entre%20Scripts.md) — Visão geral do fluxo de descrições dinâmicas.
+- [Descrição Dinâmica Dos Computadores Versão 2](Descrição%20Dinâmica%20Dos%20Computadores%20Versão%202.md)
+- [Descrição Dinâmica Linha Square](Descrição%20Dinâmica%20Linha%20Square.md)
