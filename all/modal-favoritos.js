@@ -10,12 +10,16 @@
     const SYNC_META_KEY = "ninja_favorites_sync_meta";
     const CLOUD_SYNC_TTL_MS = 10 * 60 * 1000;
     const PRICE_CACHE_TTL_MS = 5 * 60 * 1000;
+    const PAGE_SIZE = 10;
     const STYLE_ID = "ninja-favorites-modal-styles";
     const OVERLAY_ID = "ninja-favorites-modal-overlay";
     const CDN_PRODUCT_PREFIX = "https://cdn.dooca.store/174137/products/";
 
     let previousBodyOverflow = "";
     let currentItems = [];
+    let visibleCount = PAGE_SIZE;
+    let isLoadingMore = false;
+    let isShareViewOpen = false;
     let lastTriggerEl = null;
 
     function escapeHtml(value = "") {
@@ -787,6 +791,13 @@
                 line-height: 1.5;
             }
 
+            .nf-load-more {
+                text-align: center;
+                padding: 10px 8px 4px;
+                font-size: 12.5px;
+                color: #888888;
+            }
+
             @media (max-width: 480px) {
                 .nf-item {
                     align-items: flex-start;
@@ -862,7 +873,7 @@
                 try {
                     await removeFavoriteById(id);
                     window.dispatchEvent(new CustomEvent("ninja:favorites-updated", { detail: { removedId: id } }));
-                    await renderLocalFavorites();
+                    await renderLocalFavorites({ preserveVisibleCount: true });
 
                     const token = getCustomerToken();
                     if (token) {
@@ -891,6 +902,14 @@
                 window.location.href = productUrl;
             }
         });
+
+        overlay.querySelector("#nf-body").addEventListener("scroll", () => {
+            const bodyEl = overlay.querySelector("#nf-body");
+            if (isShareViewOpen || isLoadingMore || visibleCount >= currentItems.length) return;
+            if (bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 80) {
+                loadNextPage(bodyEl);
+            }
+        }, { passive: true });
 
         return overlay;
     }
@@ -1009,12 +1028,56 @@
         `;
     }
 
+    function renderVisiblePage(items, bodyEl, { priceMap = null, loadingPrices = false } = {}) {
+        const scrollTop = bodyEl.scrollTop;
+        const slice = items.slice(0, visibleCount);
+        const hasMore = visibleCount < items.length;
+        const moreMarkup = hasMore
+            ? `<div class="nf-load-more">Mostrando ${slice.length} de ${items.length} — role para ver mais</div>`
+            : "";
+
+        bodyEl.innerHTML = `${renderListMarkup(slice, { priceMap, loadingPrices })}${moreMarkup}`;
+        bodyEl.scrollTop = scrollTop;
+    }
+
+    async function loadNextPage(bodyEl) {
+        if (isLoadingMore || visibleCount >= currentItems.length) return;
+        isLoadingMore = true;
+
+        const prevCount = visibleCount;
+        visibleCount = Math.min(visibleCount + PAGE_SIZE, currentItems.length);
+        const newlyVisible = currentItems.slice(prevCount, visibleCount);
+
+        const now = Date.now();
+        const staleIds = newlyVisible
+            .filter((item) => !hasFreshPrice(item, now))
+            .map((item) => String(item.id));
+
+        renderVisiblePage(currentItems, bodyEl, { loadingPrices: staleIds.length > 0 });
+
+        try {
+            if (staleIds.length > 0) {
+                const priceMap = await fetchBatchPrices(staleIds);
+                const updatedItems = await savePriceCacheToLocal(currentItems, priceMap).catch(() => currentItems);
+                currentItems = updatedItems;
+
+                if (!isShareViewOpen) {
+                    renderVisiblePage(updatedItems, bodyEl, { priceMap, loadingPrices: false });
+                    renderFooter({ items: updatedItems, priceMap, loadingPrices: false });
+                }
+            }
+        } finally {
+            isLoadingMore = false;
+        }
+    }
+
     function openShareModal() {
         const overlay = ensureModalElements();
         const bodyEl = overlay.querySelector("#nf-body");
         const footerEl = overlay.querySelector("#nf-footer");
         const shareBtn = overlay.querySelector("#nf-header-share-btn");
 
+        isShareViewOpen = true;
         if (shareBtn) shareBtn.hidden = true;
         footerEl.hidden = true;
         footerEl.innerHTML = "";
@@ -1116,7 +1179,8 @@
 
     async function refreshStalePrices(items, bodyEl) {
         const now = Date.now();
-        const staleIds = items
+        const visibleSlice = items.slice(0, visibleCount);
+        const staleIds = visibleSlice
             .filter((item) => !hasFreshPrice(item, now))
             .map((item) => String(item.id));
 
@@ -1126,23 +1190,30 @@
         const updatedItems = await savePriceCacheToLocal(items, priceMap).catch(() => items);
 
         currentItems = updatedItems;
-        bodyEl.innerHTML = renderListMarkup(updatedItems, { priceMap, loadingPrices: false });
-        renderFooter({ items: updatedItems, priceMap, loadingPrices: false });
+        if (!isShareViewOpen) {
+            renderVisiblePage(updatedItems, bodyEl, { priceMap, loadingPrices: false });
+            renderFooter({ items: updatedItems, priceMap, loadingPrices: false });
+        }
         return updatedItems;
     }
 
-    async function renderLocalFavorites() {
+    async function renderLocalFavorites({ preserveVisibleCount = false } = {}) {
         const overlay = ensureModalElements();
         const bodyEl = overlay.querySelector("#nf-body");
+        isShareViewOpen = false;
         setHeader("Meus Favoritos");
 
         try {
             const localItems = await getAllFavorites();
             const now = Date.now();
-            const hasStalePrices = localItems.some((item) => !hasFreshPrice(item, now));
+            visibleCount = preserveVisibleCount
+                ? Math.max(PAGE_SIZE, Math.min(visibleCount, localItems.length))
+                : Math.min(PAGE_SIZE, localItems.length);
+
+            const hasStalePrices = localItems.slice(0, visibleCount).some((item) => !hasFreshPrice(item, now));
 
             currentItems = localItems;
-            bodyEl.innerHTML = renderListMarkup(localItems, { loadingPrices: hasStalePrices });
+            renderVisiblePage(localItems, bodyEl, { loadingPrices: hasStalePrices });
             renderFooter({ items: localItems, priceMap: null, loadingPrices: hasStalePrices });
 
             const token = getCustomerToken();
@@ -1159,9 +1230,14 @@
                         await replaceLocalFavorites(cloudItems).catch(() => {});
                         setSyncMeta(token);
                         currentItems = cloudItems;
+                        visibleCount = preserveVisibleCount
+                            ? Math.max(PAGE_SIZE, Math.min(visibleCount, cloudItems.length))
+                            : Math.min(PAGE_SIZE, cloudItems.length);
 
-                        bodyEl.innerHTML = renderListMarkup(cloudItems, { loadingPrices: false });
-                        renderFooter({ items: cloudItems, priceMap: null, loadingPrices: false });
+                        if (!isShareViewOpen) {
+                            renderVisiblePage(cloudItems, bodyEl, { loadingPrices: false });
+                            renderFooter({ items: cloudItems, priceMap: null, loadingPrices: false });
+                        }
                         return;
                     } catch (cloudErr) {
                         if (cloudErr.message !== "UNAUTHORIZED") {
