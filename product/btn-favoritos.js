@@ -105,6 +105,7 @@
         const labelEl = favoritesButton.querySelector(".trail-action-fav-label");
 
         if (countEl) {
+            countEl.classList.remove("is-loading-count");
             countEl.textContent = formatFavoriteCount(currentFavoriteCount);
         }
         if (labelEl) {
@@ -113,6 +114,11 @@
     }
 
     async function fetchFavoriteCount() {
+        const countEl = favoritesButton.querySelector(".trail-action-fav-count");
+        if (countEl) {
+            countEl.classList.add("is-loading-count");
+        }
+
         try {
             const res = await fetch(`${API_BASE_URL}/favorites/count/${encodeURIComponent(product.id)}`);
             if (!res.ok) return;
@@ -122,6 +128,8 @@
             }
         } catch (err) {
             console.error("[Favoritos] Erro ao buscar contador:", err);
+        } finally {
+            countEl?.classList.remove("is-loading-count");
         }
     }
 
