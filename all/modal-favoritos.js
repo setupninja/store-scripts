@@ -410,7 +410,7 @@
             .nf-title {
                 margin: 0;
                 font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-                font-size: 24px;
+                font-size: 26px;
                 font-weight: 800;
                 letter-spacing: 0.3px;
                 line-height: 1;
@@ -419,7 +419,7 @@
 
             .nf-subtitle {
                 margin: 0;
-                font-size: 12px;
+                font-size: 13px;
                 font-weight: 600;
                 color: rgba(255, 255, 255, 0.9);
             }
@@ -546,9 +546,9 @@
             .nf-name {
                 color: #ffffff;
                 text-decoration: none;
-                font-size: 14px;
+                font-size: 15px;
                 font-weight: 700;
-                line-height: 1.3;
+                line-height: 1.35;
                 display: -webkit-box;
                 -webkit-line-clamp: 2;
                 -webkit-box-orient: vertical;
@@ -568,7 +568,7 @@
 
             .nf-price {
                 color: #00CE3E;
-                font-size: 14px;
+                font-size: 15px;
                 font-weight: 800;
                 line-height: 1;
             }
@@ -600,7 +600,7 @@
 
             .nf-out-of-stock {
                 color: #f87171;
-                font-size: 11.5px;
+                font-size: 12.5px;
                 font-weight: 700;
             }
 
@@ -616,16 +616,16 @@
             .nf-btn-remove,
             .nf-btn-pill {
                 box-sizing: border-box;
-                height: 26px;
+                height: 28px;
                 padding: 0 14px 2px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 line-height: 1;
                 font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-                font-size: 13px;
+                font-size: 15px;
                 font-weight: 700;
-                letter-spacing: 0.2px;
+                letter-spacing: 0.3px;
                 border-radius: 999px !important;
                 cursor: pointer;
                 text-decoration: none;
@@ -677,14 +677,14 @@
             }
 
             .nf-total {
-                font-size: 13px;
+                font-size: 14px;
                 color: #b5b5b5;
             }
 
             .nf-total strong {
                 color: #00CE3E;
-                font-size: 15px;
-                margin-left: 4px;
+                font-size: 17px;
+                margin-left: 5px;
             }
 
             .nf-share-form {
@@ -701,7 +701,7 @@
                 background: rgba(255, 115, 0, 0.1);
                 border: 1px solid rgba(255, 115, 0, 0.28);
                 color: #e5e5e5;
-                font-size: 12.5px;
+                font-size: 13.5px;
                 line-height: 1.45;
             }
 
@@ -712,7 +712,7 @@
             }
 
             .nf-field-label {
-                font-size: 12px;
+                font-size: 13px;
                 font-weight: 600;
                 color: #cccccc;
             }
@@ -725,13 +725,13 @@
             .nf-input {
                 width: 100%;
                 box-sizing: border-box;
-                height: 36px;
+                height: 38px;
                 padding: 0 12px;
                 border-radius: 8px;
                 border: 1px solid rgba(255, 255, 255, 0.16);
                 background: #111111;
                 color: #ffffff;
-                font-size: 13px;
+                font-size: 14px;
                 outline: none;
             }
 
@@ -748,7 +748,7 @@
             }
 
             .nf-share-status {
-                font-size: 12px;
+                font-size: 13px;
                 color: #00CE3E;
             }
 
@@ -766,7 +766,7 @@
                 text-align: center;
                 padding: 36px 16px;
                 color: #a3a3a3;
-                font-size: 14px;
+                font-size: 15px;
                 line-height: 1.5;
             }
 
