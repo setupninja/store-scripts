@@ -1,5 +1,5 @@
 (() => {
-    const favoritesButton = document.querySelector("#favoriteProductBtn, #favorites-button");
+    const favoritesButton = document.querySelector("#favoriteProductBtn");
     if (!favoritesButton) return;
 
     const currentScript = document.currentScript;
@@ -20,6 +20,7 @@
     const CDN_PRODUCT_PREFIX = "https://cdn.dooca.store/174137/products/";
 
     let isBusy = false;
+    let currentFavoriteCount = null;
 
     function getCustomerToken() {
         try {
@@ -79,6 +80,49 @@
         setTimeout(() => {
             favoritesButton.classList.remove("is-animating");
         }, 450);
+    }
+
+    function formatFavoriteCount(count) {
+        const value = Math.max(0, Math.floor(Number(count) || 0));
+        if (value >= 1_000_000) {
+            return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",")}mi`;
+        }
+        if (value >= 1000) {
+            if (value >= 10_000 || value % 1000 === 0) {
+                return `${Math.floor(value / 1000)}mil`;
+            }
+            return `${(value / 1000).toFixed(1).replace(".", ",")}mil`;
+        }
+        return String(value);
+    }
+
+    function setFavoriteCount(count) {
+        const numeric = Number(count);
+        if (!Number.isFinite(numeric) || numeric < 0) return;
+
+        currentFavoriteCount = Math.floor(numeric);
+        const countEl = favoritesButton.querySelector(".trail-action-fav-count");
+        const labelEl = favoritesButton.querySelector(".trail-action-fav-label");
+
+        if (countEl) {
+            countEl.textContent = formatFavoriteCount(currentFavoriteCount);
+        }
+        if (labelEl) {
+            labelEl.textContent = currentFavoriteCount === 1 ? "Favorito" : "Favoritos";
+        }
+    }
+
+    async function fetchFavoriteCount() {
+        try {
+            const res = await fetch(`${API_BASE_URL}/favorites/count/${encodeURIComponent(product.id)}`);
+            if (!res.ok) return;
+            const json = await res.json();
+            if (json?.success && json.count != null) {
+                setFavoriteCount(json.count);
+            }
+        } catch (err) {
+            console.error("[Favoritos] Erro ao buscar contador:", err);
+        }
     }
 
     function openDatabase() {
@@ -273,6 +317,8 @@
             console.error("[Favoritos] Erro ao abrir IndexedDB:", err);
         }
 
+        fetchFavoriteCount();
+
         const token = getCustomerToken();
         if (token && db) {
             try {
@@ -291,9 +337,13 @@
 
             const activeToken = getCustomerToken();
             const nextState = !favoritesButton.classList.contains("is-favorited");
+            const previousCount = currentFavoriteCount;
 
             setButtonState(nextState);
             playClickAnimation();
+            if (activeToken && currentFavoriteCount != null) {
+                setFavoriteCount(nextState ? currentFavoriteCount + 1 : Math.max(0, currentFavoriteCount - 1));
+            }
             window.dispatchEvent(new CustomEvent("ninja:favorites-updated", {
                 detail: { id: product.id, favorited: nextState },
             }));
@@ -309,6 +359,9 @@
                         }
                         setSyncMeta(activeToken);
                     } catch (err) {
+                        if (previousCount != null) {
+                            setFavoriteCount(previousCount);
+                        }
                         if (nextState) {
                             await upsertLocalFavorite(db, { ...product, synced: false });
                         } else {
@@ -330,7 +383,11 @@
         window.addEventListener("ninja:favorites-updated", (event) => {
             const detail = event.detail || {};
             if (detail.removedId && String(detail.removedId) === product.id) {
+                const wasFavorited = favoritesButton.classList.contains("is-favorited");
                 setButtonState(false);
+                if (wasFavorited && getCustomerToken() && currentFavoriteCount != null) {
+                    setFavoriteCount(Math.max(0, currentFavoriteCount - 1));
+                }
             } else if (detail.id && String(detail.id) === product.id && typeof detail.favorited === "boolean") {
                 setButtonState(detail.favorited);
             }
