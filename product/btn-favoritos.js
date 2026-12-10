@@ -1,13 +1,13 @@
 (() => {
-    const favoritesButton = document.querySelector("#favorites-button");
+    const favoritesButton = document.querySelector("#favoriteProductBtn, #favorites-button");
     if (!favoritesButton) return;
 
     const currentScript = document.currentScript;
     const product = {
-        id: String(currentScript?.dataset.productId ?? "").trim(),
-        name: currentScript?.dataset.productName,
-        image: currentScript?.dataset.productImage,
-        url: currentScript?.dataset.productUrl,
+        id: String(currentScript?.dataset.productId ?? favoritesButton.getAttribute("data-product-id") ?? "").trim(),
+        name: currentScript?.dataset.productName ?? favoritesButton.getAttribute("data-product-name"),
+        image: currentScript?.dataset.productImage ?? favoritesButton.getAttribute("data-product-image"),
+        url: currentScript?.dataset.productUrl ?? favoritesButton.getAttribute("data-product-url"),
     };
 
     if (!product.id || product.name == null || product.image == null || product.url == null) return;
@@ -66,8 +66,19 @@
     }
 
     function setButtonState(isFavorite) {
-        favoritesButton.classList.toggle("active-favorite", Boolean(isFavorite));
-        favoritesButton.setAttribute("aria-pressed", String(Boolean(isFavorite)));
+        const active = Boolean(isFavorite);
+        favoritesButton.classList.toggle("is-favorited", active);
+        favoritesButton.setAttribute("aria-pressed", active ? "true" : "false");
+        favoritesButton.setAttribute("data-tooltip", active ? "Remover dos favoritos" : "Favoritar produto");
+    }
+
+    function playClickAnimation() {
+        favoritesButton.classList.remove("is-animating");
+        void favoritesButton.offsetWidth;
+        favoritesButton.classList.add("is-animating");
+        setTimeout(() => {
+            favoritesButton.classList.remove("is-animating");
+        }, 450);
     }
 
     function openDatabase() {
@@ -279,9 +290,10 @@
             isBusy = true;
 
             const activeToken = getCustomerToken();
-            const nextState = !favoritesButton.classList.contains("active-favorite");
+            const nextState = !favoritesButton.classList.contains("is-favorited");
 
             setButtonState(nextState);
+            playClickAnimation();
             window.dispatchEvent(new CustomEvent("ninja:favorites-updated", {
                 detail: { id: product.id, favorited: nextState },
             }));
