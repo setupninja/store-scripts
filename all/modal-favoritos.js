@@ -626,7 +626,7 @@
                 font-size: 13px;
                 font-weight: 700;
                 letter-spacing: 0.2px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 cursor: pointer;
                 text-decoration: none;
             }
@@ -1003,7 +1003,7 @@
         const defaultName = escapeHtml(getDefaultCustomerName());
         bodyEl.innerHTML = `
             <div class="nf-share-form">
-                <p class="nf-share-note">Essas informações são opcionais e serão exibidas publicamente na página da lista compartilhada.</p>
+                <p class="nf-share-note">Essas informações serão exibidas publicamente na página da lista compartilhada.</p>
                 <div class="nf-field">
                     <label for="nf-share-title" class="nf-field-label">Nome da lista <span class="nf-field-optional">(opcional)</span></label>
                     <input type="text" id="nf-share-title" class="nf-input" placeholder="Lista de favoritos" maxlength="80" />
