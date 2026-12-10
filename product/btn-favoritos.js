@@ -102,14 +102,10 @@
 
         currentFavoriteCount = Math.floor(numeric);
         const countEl = favoritesButton.querySelector(".trail-action-fav-count");
-        const labelEl = favoritesButton.querySelector(".trail-action-fav-label");
 
         if (countEl) {
             countEl.classList.remove("is-loading-count");
             countEl.textContent = formatFavoriteCount(currentFavoriteCount);
-        }
-        if (labelEl) {
-            labelEl.textContent = currentFavoriteCount === 1 ? "Favorito" : "Favoritos";
         }
     }
 
