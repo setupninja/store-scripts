@@ -1,0 +1,329 @@
+(() => {
+    const favoritesButton = document.querySelector("#favorites-button");
+    if (!favoritesButton) return;
+
+    const currentScript = document.currentScript;
+    const product = {
+        id: String(currentScript?.dataset.productId ?? "").trim(),
+        name: currentScript?.dataset.productName,
+        image: currentScript?.dataset.productImage,
+        url: currentScript?.dataset.productUrl,
+    };
+
+    if (!product.id || product.name == null || product.image == null || product.url == null) return;
+
+    const API_BASE_URL = "https://api.setupninjainfo.com.br";
+    const DB_NAME = "SetupNinjaDB";
+    const STORE_NAME = "produtos_favoritos";
+    const SYNC_META_KEY = "ninja_favorites_sync_meta";
+    const CLOUD_SYNC_TTL_MS = 10 * 60 * 1000;
+    const CDN_PRODUCT_PREFIX = "https://cdn.dooca.store/174137/products/";
+
+    let isBusy = false;
+
+    function getCustomerToken() {
+        try {
+            const raw = localStorage.getItem("_dc_customer");
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            const token = typeof parsed?.token === "string" ? parsed.token.trim() : "";
+            return token || null;
+        } catch {
+            return null;
+        }
+    }
+
+    function getTokenSignature(token) {
+        if (!token) return "";
+        let hash = 0;
+        for (let i = 0; i < token.length; i++) {
+            hash = ((hash << 5) - hash + token.charCodeAt(i)) | 0;
+        }
+        return `${token.length}:${hash}`;
+    }
+
+    function getSyncMeta() {
+        try {
+            return JSON.parse(localStorage.getItem(SYNC_META_KEY) || "null");
+        } catch {
+            return null;
+        }
+    }
+
+    function setSyncMeta(token) {
+        try {
+            localStorage.setItem(SYNC_META_KEY, JSON.stringify({
+                sig: getTokenSignature(token),
+                syncedAt: Date.now(),
+            }));
+        } catch { }
+    }
+
+    function shouldRefreshFromCloud(token) {
+        const meta = getSyncMeta();
+        if (!meta || meta.sig !== getTokenSignature(token)) return true;
+        return (Date.now() - Number(meta.syncedAt || 0)) >= CLOUD_SYNC_TTL_MS;
+    }
+
+    function setButtonState(isFavorite) {
+        favoritesButton.classList.toggle("active-favorite", Boolean(isFavorite));
+        favoritesButton.setAttribute("aria-pressed", String(Boolean(isFavorite)));
+    }
+
+    function openDatabase() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME);
+
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    db.createObjectStore(STORE_NAME, { keyPath: "id" });
+                }
+            };
+
+            request.onsuccess = (event) => {
+                const db = event.target.result;
+                db.onversionchange = () => db.close();
+
+                if (db.objectStoreNames.contains(STORE_NAME)) {
+                    resolve(db);
+                    return;
+                }
+
+                const nextVersion = db.version + 1;
+                db.close();
+
+                const upgradeRequest = indexedDB.open(DB_NAME, nextVersion);
+
+                upgradeRequest.onupgradeneeded = (upgradeEvent) => {
+                    const upgradedDb = upgradeEvent.target.result;
+                    if (!upgradedDb.objectStoreNames.contains(STORE_NAME)) {
+                        upgradedDb.createObjectStore(STORE_NAME, { keyPath: "id" });
+                    }
+                };
+
+                upgradeRequest.onsuccess = (upgradeEvent) => {
+                    const upgradedDb = upgradeEvent.target.result;
+                    upgradedDb.onversionchange = () => upgradedDb.close();
+                    resolve(upgradedDb);
+                };
+
+                upgradeRequest.onerror = () => reject(upgradeRequest.error);
+                upgradeRequest.onblocked = () => reject(new Error("IndexedDB upgrade blocked"));
+            };
+
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async function getAllLocalFavorites(db) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function checkLocalFavorite(db) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(product.id);
+            req.onsuccess = () => resolve(Boolean(req.result));
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function upsertLocalFavorite(db, item) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).put(item);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function deleteLocalFavorite(db, id) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).delete(String(id));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    function normalizeCloudProduct(p) {
+        const rawImage = p.image || p.img || p.images?.[0] || "";
+        const image = /^https?:\/\//i.test(String(rawImage))
+            ? rawImage
+            : (rawImage ? `${CDN_PRODUCT_PREFIX}${String(rawImage).replace(/^\/+/, "")}` : "");
+        const url = p.url || (p.slug ? `https://www.setupninja.com.br/${String(p.slug).replace(/^\/+/, "")}` : "");
+        return {
+            id: String(p.id || p.productId || p.sku || ""),
+            name: p.name || p.title || "Produto",
+            image,
+            url,
+            price: p.price ?? null,
+            inStock: p.inStock !== false,
+            priceUpdatedAt: p.price != null ? Date.now() : 0,
+            synced: true,
+        };
+    }
+
+    async function replaceLocalWithCloud(db, cloudProducts) {
+        const normalized = (Array.isArray(cloudProducts) ? cloudProducts : [])
+            .filter((p) => p && p.found !== false)
+            .map(normalizeCloudProduct)
+            .filter((p) => p.id);
+
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            store.clear();
+            normalized.forEach((item) => store.put(item));
+            tx.oncomplete = () => resolve(normalized);
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function syncAndRefreshFromCloud(db, token) {
+        const localItems = await getAllLocalFavorites(db);
+        const unsynced = localItems.filter((item) => item.synced !== true);
+
+        if (unsynced.length > 0) {
+            const res = await fetch(`${API_BASE_URL}/favorites/sync`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    productIds: unsynced.map((item) => String(item.id)).slice(0, 100),
+                }),
+            });
+            if (res.status === 401) throw new Error("UNAUTHORIZED");
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            const merged = await replaceLocalWithCloud(db, json?.products);
+            setSyncMeta(token);
+            return merged.some((item) => item.id === product.id);
+        }
+
+        if (shouldRefreshFromCloud(token)) {
+            const res = await fetch(`${API_BASE_URL}/favorites`, {
+                method: "GET",
+                headers: { "Authorization": `Bearer ${token}` },
+            });
+            if (res.status === 401) throw new Error("UNAUTHORIZED");
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            const cloudItems = await replaceLocalWithCloud(db, json?.products);
+            setSyncMeta(token);
+            return cloudItems.some((item) => item.id === product.id);
+        }
+
+        return checkLocalFavorite(db);
+    }
+
+    async function toggleCloudFavorite(token, nextState) {
+        const url = nextState
+            ? `${API_BASE_URL}/favorites`
+            : `${API_BASE_URL}/favorites/${encodeURIComponent(product.id)}`;
+
+        const options = nextState
+            ? {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                },
+                body: JSON.stringify({ productId: product.id }),
+            }
+            : {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${token}` },
+            };
+
+        const res = await fetch(url, options);
+        if (res.status === 401) throw new Error("UNAUTHORIZED");
+        if (!nextState && res.status === 404) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    }
+
+    async function initialize() {
+        let db = null;
+        try {
+            db = await openDatabase();
+            const isLocalFav = await checkLocalFavorite(db);
+            setButtonState(isLocalFav);
+        } catch (err) {
+            console.error("[Favoritos] Erro ao abrir IndexedDB:", err);
+        }
+
+        const token = getCustomerToken();
+        if (token && db) {
+            try {
+                const isCloudFav = await syncAndRefreshFromCloud(db, token);
+                setButtonState(isCloudFav);
+            } catch (err) {
+                if (err.message !== "UNAUTHORIZED") {
+                    console.error("[Favoritos] Erro ao sincronizar em segundo plano:", err);
+                }
+            }
+        }
+
+        favoritesButton.addEventListener("click", async () => {
+            if (isBusy || !db) return;
+            isBusy = true;
+
+            const activeToken = getCustomerToken();
+            const nextState = !favoritesButton.classList.contains("active-favorite");
+
+            setButtonState(nextState);
+            window.dispatchEvent(new CustomEvent("ninja:favorites-updated", {
+                detail: { id: product.id, favorited: nextState },
+            }));
+
+            try {
+                if (activeToken) {
+                    try {
+                        await toggleCloudFavorite(activeToken, nextState);
+                        if (nextState) {
+                            await upsertLocalFavorite(db, { ...product, synced: true });
+                        } else {
+                            await deleteLocalFavorite(db, product.id);
+                        }
+                        setSyncMeta(activeToken);
+                    } catch (err) {
+                        if (nextState) {
+                            await upsertLocalFavorite(db, { ...product, synced: false });
+                        } else {
+                            await deleteLocalFavorite(db, product.id);
+                        }
+                    }
+                } else if (nextState) {
+                    await upsertLocalFavorite(db, { ...product, synced: false });
+                } else {
+                    await deleteLocalFavorite(db, product.id);
+                }
+            } catch (err) {
+                console.error("[Favoritos] Erro ao salvar favorito:", err);
+            } finally {
+                isBusy = false;
+            }
+        });
+
+        window.addEventListener("ninja:favorites-updated", (event) => {
+            const detail = event.detail || {};
+            if (detail.removedId && String(detail.removedId) === product.id) {
+                setButtonState(false);
+            } else if (detail.id && String(detail.id) === product.id && typeof detail.favorited === "boolean") {
+                setButtonState(detail.favorited);
+            }
+        });
+    }
+
+    initialize();
+})();
