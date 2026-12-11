@@ -1,7 +1,7 @@
 (async function initNinjaCouponPill() {
     const CONFIG = {
         shopId: '174137',
-        apiUrl: 'https://monte-seu-pc.setupninja.com.br/quick_data/coupons/product'
+        apiUrl: 'https://api.setupninjainfo.com.br/quick_data/coupons/product'
     };
 
     if (document.getElementById('ninja-coupon-pill-wrapper')) return;
@@ -99,7 +99,7 @@
         const style = document.createElement('style');
         style.id = styleId;
         style.textContent = `
-          .ninja-smart-tag-container {
+        .ninja-smart-tag-container {
             display: inline-flex;
             align-items: center;
             max-width: 100%;
@@ -107,8 +107,8 @@
             margin-bottom: 6px;
             font-family: inherit;
             user-select: none;
-          }
-          .ninja-smart-tag {
+        }
+        .ninja-smart-tag {
             display: inline-flex;
             align-items: center;
             max-width: 100%;
