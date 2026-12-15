@@ -325,8 +325,10 @@
         });
 
         const form = target.querySelector(SELECTORS.formAddCart);
-        form.style.position = "relative";
-        form.append(bar);
+        if (form) {
+            form.style.position = "relative";
+            form.append(bar);
+        }
 
         const footer = document.querySelector(SELECTORS.footer);
         if (footer) {
