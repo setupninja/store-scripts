@@ -361,7 +361,7 @@
                 visibility: hidden;
                 pointer-events: none;
                 transition: opacity 0.22s ease, visibility 0.22s ease;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                font-family: inherit;
             }
 
             #${OVERLAY_ID}.is-open {
@@ -413,7 +413,7 @@
 
             .nf-title {
                 margin: 0;
-                font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                font-family: "Barlow Condensed", sans-serif;
                 font-size: 26px;
                 font-weight: 800;
                 letter-spacing: 0.3px;
@@ -437,8 +437,8 @@
 
             .nf-close,
             .nf-header-icon-btn {
-                width: 32px;
-                height: 32px;
+                width: 38px;
+                height: 38px;
                 border: none;
                 border-radius: 100%;
                 background: transparent;
@@ -448,22 +448,23 @@
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                transition: background 0.15s ease;
+                transition: transform 0.18s ease, filter 0.18s ease;
             }
 
             .nf-header-icon-btn[hidden] {
                 display: none;
             }
 
+            .nf-close svg,
             .nf-header-icon-btn svg {
-                width: 18px;
-                height: 18px;
+                width: 20px;
+                height: 20px;
             }
 
             .nf-close:hover,
             .nf-header-icon-btn:hover {
-                background: rgba(255, 255, 255, 0.16);
-                color: #ffffff;
+                transform: translateY(-2px);
+                filter: brightness(0.9);
             }
 
             .nf-body {
@@ -637,19 +638,26 @@
             .nf-btn-remove,
             .nf-btn-pill {
                 box-sizing: border-box;
-                height: 28px;
-                padding: 0 14px 2px;
+                height: 36px;
+                padding: 0 18px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 line-height: 1;
-                font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-                font-size: 15px;
+                font-family: inherit;
+                font-size: 14px;
                 font-weight: 700;
                 letter-spacing: 0.3px;
                 border-radius: 999px !important;
                 cursor: pointer;
                 text-decoration: none;
+                transition: transform 0.18s ease, filter 0.18s ease;
+            }
+
+            .nf-btn-pill {
+                height: 40px;
+                padding: 0 22px;
+                font-size: 15px;
             }
 
             .nf-btn-view,
@@ -657,12 +665,6 @@
                 border: none;
                 background: #ff7300;
                 color: #ffffff;
-                transition: background 0.15s ease;
-            }
-
-            .nf-btn-view:hover,
-            .nf-btn-pill-primary:hover {
-                background: #e06500;
             }
 
             .nf-btn-remove,
@@ -670,13 +672,14 @@
                 border: 1px solid rgba(255, 255, 255, 0.35);
                 background: transparent;
                 color: #ffffff;
-                transition: border-color 0.15s ease, background 0.15s ease;
             }
 
+            .nf-btn-view:hover,
+            .nf-btn-pill-primary:hover,
             .nf-btn-remove:hover,
             .nf-btn-pill-outline:hover {
-                border-color: rgba(255, 255, 255, 0.65);
-                background: rgba(255, 255, 255, 0.08);
+                transform: translateY(-2px);
+                filter: brightness(0.9);
             }
 
             .nf-footer {
@@ -752,8 +755,14 @@
                 border: 1px solid rgba(255, 255, 255, 0.16);
                 background: #111111;
                 color: #ffffff;
+                font-family: inherit;
                 font-size: 14px;
                 outline: none;
+            }
+
+            #nf-share-url-input {
+                -webkit-user-select: all;
+                user-select: all;
             }
 
             .nf-input:focus {
@@ -1153,6 +1162,9 @@
                 const urlInput = bodyEl.querySelector("#nf-share-url-input");
                 const copyBtn = bodyEl.querySelector("#nf-copy-share-btn");
                 const copyStatus = bodyEl.querySelector("#nf-share-status");
+
+                urlInput.addEventListener("click", () => urlInput.select());
+                urlInput.addEventListener("focus", () => urlInput.select());
 
                 bodyEl.querySelector("#nf-share-back").addEventListener("click", () => {
                     renderLocalFavorites();
