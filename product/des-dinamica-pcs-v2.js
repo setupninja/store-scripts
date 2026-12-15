@@ -2349,9 +2349,9 @@ Contando com uma ${getLabel(selectedPc.gpu)}, o PC Gamer ${selectedPc.alias || s
 
             setTimeout(() => {
                 const selectedHighlightContainer =
-                    allHighlightContainers[Math.floor(Math.random() * allHighlightContainers.length)]
-                selectedHighlightContainer.classList.add('scalePulse')
-                setTimeout(() => selectedHighlightContainer.classList.remove('scalePulse'), 5_000)
+                    allHighlightContainers[Math.floor(Math.random() * allHighlightContainers?.length)]
+                selectedHighlightContainer?.classList?.add('scalePulse')
+                setTimeout(() => selectedHighlightContainer?.classList?.remove('scalePulse'), 5_000)
             }, 10_000)
 
             if (selectedPc.fps) {
