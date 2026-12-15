@@ -806,7 +806,10 @@
                 color: #ffffff;
                 font-size: 15px;
                 font-weight: 700;
+                flex-direction: column;
             }
+
+            .nf-share-done-head svg {fill: none;}
 
             .nf-share-done-hint {
                 margin: 0;
