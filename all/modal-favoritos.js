@@ -792,6 +792,45 @@
                 gap: 8px;
             }
 
+            .nf-share-done {
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                padding: 6px 2px;
+            }
+
+            .nf-share-done-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                color: #ffffff;
+                font-size: 15px;
+                font-weight: 700;
+            }
+
+            .nf-share-done-hint {
+                margin: 0;
+                color: #a3a3a3;
+                font-size: 13px;
+                line-height: 1.4;
+            }
+
+            .nf-share-done-footer {
+                display: flex;
+                justify-content: flex-end;
+            }
+
+            #nf-share-url-input {
+                height: 40px;
+                background: #0d0d0d;
+                border-color: rgba(255, 255, 255, 0.14);
+                color: #e5e5e5;
+            }
+
+            #nf-copy-share-btn {
+                flex-shrink: 0;
+            }
+
             .nf-empty {
                 text-align: center;
                 padding: 36px 16px;
@@ -1146,15 +1185,18 @@
                 } catch { }
 
                 bodyEl.innerHTML = `
-                    <div class="nf-share-form">
-                        <p class="nf-share-note">Qualquer pessoa com este link poderá visualizar os itens da sua lista compartilhada.</p>
+                    <div class="nf-share-done">
+                        <div class="nf-share-done-head">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00CE3E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+                            <span id="nf-share-status">${copied ? "Link copiado!" : "Link pronto para compartilhar"}</span>
+                        </div>
                         <div class="nf-share-result">
                             <input type="text" id="nf-share-url-input" class="nf-input" readonly value="${escapeHtml(finalUrl)}" />
-                            <button type="button" id="nf-copy-share-btn" class="nf-btn-pill nf-btn-pill-primary">Copiar</button>
+                            <button type="button" id="nf-copy-share-btn" class="nf-btn-pill nf-btn-pill-primary">${copied ? "Copiado!" : "Copiar"}</button>
                         </div>
-                        <div class="nf-share-actions">
-                            <span id="nf-share-status" class="nf-share-status">${copied ? "Link copiado para a área de transferência!" : "Link gerado! Copie para compartilhar."}</span>
-                            <button type="button" id="nf-share-back" class="nf-btn-pill nf-btn-pill-outline">Voltar para favoritos</button>
+                        <p class="nf-share-done-hint">Qualquer pessoa com o link pode visualizar sua lista.</p>
+                        <div class="nf-share-done-footer">
+                            <button type="button" id="nf-share-back" class="nf-btn-pill nf-btn-pill-outline">Voltar</button>
                         </div>
                     </div>
                 `;
@@ -1174,11 +1216,11 @@
                     urlInput.select();
                     try {
                         await navigator.clipboard.writeText(finalUrl);
-                        copyStatus.textContent = "Link copiado!";
                     } catch {
                         document.execCommand("copy");
-                        copyStatus.textContent = "Link copiado!";
                     }
+                    copyStatus.textContent = "Link copiado!";
+                    copyBtn.textContent = "Copiado!";
                 });
             } catch (err) {
                 statusEl.className = "nf-share-status is-error";
