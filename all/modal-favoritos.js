@@ -799,18 +799,6 @@
                 padding: 6px 2px;
             }
 
-            .nf-share-done-head {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                color: #ffffff;
-                font-size: 15px;
-                font-weight: 700;
-                flex-direction: column;
-            }
-
-            .nf-share-done-head svg {fill: none;}
-
             .nf-share-done-hint {
                 margin: 0;
                 color: #a3a3a3;
@@ -1189,10 +1177,6 @@
 
                 bodyEl.innerHTML = `
                     <div class="nf-share-done">
-                        <div class="nf-share-done-head">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00CE3E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-                            <span id="nf-share-status">${copied ? "Link copiado!" : "Link pronto para compartilhar"}</span>
-                        </div>
                         <div class="nf-share-result">
                             <input type="text" id="nf-share-url-input" class="nf-input" readonly value="${escapeHtml(finalUrl)}" />
                             <button type="button" id="nf-copy-share-btn" class="nf-btn-pill nf-btn-pill-primary">${copied ? "Copiado!" : "Copiar"}</button>
@@ -1206,7 +1190,6 @@
 
                 const urlInput = bodyEl.querySelector("#nf-share-url-input");
                 const copyBtn = bodyEl.querySelector("#nf-copy-share-btn");
-                const copyStatus = bodyEl.querySelector("#nf-share-status");
 
                 urlInput.addEventListener("click", () => urlInput.select());
                 urlInput.addEventListener("focus", () => urlInput.select());
@@ -1222,7 +1205,6 @@
                     } catch {
                         document.execCommand("copy");
                     }
-                    copyStatus.textContent = "Link copiado!";
                     copyBtn.textContent = "Copiado!";
                 });
             } catch (err) {
