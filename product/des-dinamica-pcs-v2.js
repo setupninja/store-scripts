@@ -1797,15 +1797,15 @@ table.fps-table {
 
                 "H81": "A placa-mãe H81 é uma excelente opção para montar um PC com processadores Intel de até 4ª geração. Suporta memória DDR3 e PCI Express 3.0.",
 
-                "500W80+": "A fonte 500W possui certificado 80 Plus, garantindo energia estável para todos os componentes do seu PC, assegurando menor desperdício de energia e margem para upgrades futuros.",
+                "500W80+": "A fonte 500W 80 Plus garante energia estável para todos os componentes, menos desperdício e margem para upgrades futuros.",
 
-                "650W80+": "A fonte 650W possui certificado 80 Plus, garantindo energia estável para todos os componentes do seu PC, assegurando menor desperdício de energia e margem para upgrades futuros.",
+                "650W80+": "A fonte 650W 80 Plus garante energia estável para todos os componentes, menos desperdício e margem para upgrades futuros.",
 
-                "600W80+": "A fonte 600W possui certificado 80 Plus, garantindo energia estável para todos os componentes do seu PC, assegurando menor desperdício de energia e margem para upgrades futuros.",
+                "600W80+": "A fonte 600W 80 Plus garante energia estável para todos os componentes, menos desperdício e margem para upgrades futuros.",
 
                 "850W80+": "A fonte 850W possui certificado 80 Plus Gold, PFC Ativo e é Full Modular.",
 
-                "Water Cooler": `O Water Cooler de ${selectedPc?.waterCooler?.split(" ")[2] || ""} oferece uma refrigeração eficiente para o processador, mantendo temperaturas baixas mesmo em uso intenso, além de proporcionar um visual moderno ao seu PC.`,
+                "Water Cooler": `O Water Cooler de ${selectedPc?.waterCooler?.split(" ")[2] || ""} mantém o processador frio em uso intenso e dá visual moderno ao PC.`,
 
                 "500W": "A fonte 500W garante energia estável para todos os componentes do seu PC, assegurando menor desperdício de energia e segurança para o sistema.",
 
@@ -1819,7 +1819,7 @@ table.fps-table {
 
                 "PLACA MÃE SETUP NINJA": "A placa-mãe é o componente central que conecta todos os dispositivos do computador. Conta com slots de expansão, portas de entrada e saída, e suporte para os principais periféricos necessários ao funcionamento do sistema.",
 
-                "32GB": "O Kit de Memória 32GB DDR4 (2x16GB) em dual channel garante mais velocidade e fluidez para jogos e multitarefa. Ideal para quem busca desempenho consistente sem gargalos no dia a dia ou nas sessões de jogo."
+                "32GB": "O Kit de Memória 32GB DDR4 (2x16GB) em dual channel garante velocidade e fluidez em jogos e multitarefa, sem gargalos."
             };
 
             const images = {
