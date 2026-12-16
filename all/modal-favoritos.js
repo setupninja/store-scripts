@@ -22,6 +22,24 @@
     let isShareViewOpen = false;
     let lastTriggerEl = null;
 
+    function trackClarityEvent(eventName) {
+        const send = () => {
+            if (typeof window.clarity === "function") {
+                window.clarity("event", eventName);
+                return true;
+            }
+            return false;
+        };
+        if (send()) return;
+        let attempts = 0;
+        const timer = setInterval(() => {
+            attempts += 1;
+            if (send() || attempts >= 20) {
+                clearInterval(timer);
+            }
+        }, 500);
+    }
+
     function escapeHtml(value = "") {
         return String(value)
             .replaceAll("&", "&amp;")
@@ -911,6 +929,7 @@
                 removeBtn.disabled = true;
                 try {
                     await removeFavoriteById(id);
+                    trackClarityEvent("favoritos_removido");
                     window.dispatchEvent(new CustomEvent("ninja:favorites-updated", { detail: { removedId: id } }));
                     await renderLocalFavorites({ preserveVisibleCount: true });
 
@@ -1167,6 +1186,7 @@
                     customerName,
                 });
 
+                trackClarityEvent("favoritos_lista_compartilhada");
                 const finalUrl = `${SHARE_LIST_URL}${encodeURIComponent(created.uuid)}`;
 
                 let copied = false;
@@ -1302,6 +1322,7 @@
             previousBodyOverflow = document.body.style.overflow;
             document.body.style.overflow = "hidden";
             overlay.classList.add("is-open");
+            trackClarityEvent("favoritos_modal_aberto");
         }
 
         await renderLocalFavorites();

@@ -75,6 +75,24 @@
         favoritesButton.setAttribute("data-tooltip", active ? "Remover dos favoritos" : "Favoritar produto");
     }
 
+    function trackClarityEvent(eventName) {
+        const send = () => {
+            if (typeof window.clarity === "function") {
+                window.clarity("event", eventName);
+                return true;
+            }
+            return false;
+        };
+        if (send()) return;
+        let attempts = 0;
+        const timer = setInterval(() => {
+            attempts += 1;
+            if (send() || attempts >= 20) {
+                clearInterval(timer);
+            }
+        }, 500);
+    }
+
     function playClickAnimation() {
         favoritesButton.classList.remove("is-animating");
         void favoritesButton.offsetWidth;
@@ -389,6 +407,7 @@
 
             setButtonState(nextState);
             playClickAnimation();
+            trackClarityEvent(nextState ? "favoritos_adicionado" : "favoritos_removido");
             if (activeToken && currentFavoriteCount != null) {
                 const updatedCount = nextState ? currentFavoriteCount + 1 : Math.max(0, currentFavoriteCount - 1);
                 setFavoriteCount(updatedCount);
