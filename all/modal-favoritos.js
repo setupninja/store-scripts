@@ -994,7 +994,7 @@
         const rawPrice = priceInfo?.price ?? item.price ?? null;
         if (rawPrice == null) return null;
         const num = Number(rawPrice);
-        return Number.isFinite(num) ? num * PIX_DISCOUNT_MULTIPLIER : null;
+        return Number.isFinite(num) ? num : null;
     }
 
     function renderListMarkup(items, { priceMap = null, loadingPrices = false } = {}) {
