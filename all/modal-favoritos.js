@@ -695,9 +695,37 @@
             .nf-btn-view:hover,
             .nf-btn-pill-primary:hover,
             .nf-btn-remove:hover,
-            .nf-btn-pill-outline:hover {
+            .nf-btn-pill-outline:hover,
+            .nf-btn-checkout:hover {
                 transform: translateY(-2px);
                 filter: brightness(0.9);
+            }
+
+            .nf-btn-checkout {
+                width: 100%;
+                box-sizing: border-box;
+                height: 42px;
+                padding: 0 20px;
+                border: none;
+                border-radius: 999px !important;
+                background: #ff7300;
+                color: #ffffff;
+                font-family: inherit;
+                font-size: 15px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                cursor: pointer;
+                transition: transform 0.18s ease, filter 0.18s ease;
+            }
+
+            .nf-btn-checkout svg {
+                width: 18px;
+                height: 18px;
+                flex-shrink: 0;
             }
 
             .nf-footer {
@@ -1048,6 +1076,30 @@
         }, 0);
     }
 
+    function buildCartUrlFromIds(productIds, utmSource = "favoritos") {
+        let urlBase = "https://www.setupninja.com.br/carrinho/mount?";
+        const uniqueIds = [...new Set((Array.isArray(productIds) ? productIds : []).map((id) => String(id || "").trim()).filter(Boolean))];
+
+        uniqueIds.forEach((id, index) => {
+            urlBase += `c[${index}][qty]=1&c[${index}][id]=${encodeURIComponent(id)}&`;
+        });
+
+        const separator = urlBase.endsWith("?") || urlBase.endsWith("&")
+            ? ""
+            : urlBase.includes("?")
+                ? "&"
+                : "?";
+
+        return `${urlBase}${separator}utm_source=${encodeURIComponent(utmSource)}`;
+    }
+
+    function redirectToCart(productIds) {
+        const ids = (Array.isArray(productIds) ? productIds : []).filter(Boolean);
+        if (!ids.length) return;
+        trackClarityEvent("favoritos_finalizar_carrinho");
+        window.location.href = buildCartUrlFromIds(ids);
+    }
+
     function renderFooter({ items, priceMap, loadingPrices = false }) {
         const overlay = ensureModalElements();
         const footerEl = overlay.querySelector("#nf-footer");
@@ -1071,19 +1123,27 @@
             totalMarkup = `<div class="nf-total">Total:<strong>${formatBrl(total)}</strong></div>`;
         }
 
-        if (!totalMarkup) {
-            footerEl.hidden = true;
-            footerEl.innerHTML = "";
-            return;
-        }
-
         footerEl.hidden = false;
         footerEl.innerHTML = `
-            <div class="nf-footer-row">
-                ${totalMarkup}
-                ${PIX_LABEL_MARKUP}
-            </div>
+            ${totalMarkup ? `
+                <div class="nf-footer-row">
+                    ${totalMarkup}
+                    ${PIX_LABEL_MARKUP}
+                </div>
+            ` : ""}
+            <button type="button" id="nf-checkout-btn" class="nf-btn-checkout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+                Finalizar carrinho
+            </button>
         `;
+
+        footerEl.querySelector("#nf-checkout-btn")?.addEventListener("click", () => {
+            redirectToCart(currentItems.map((item) => item.id));
+        });
     }
 
     function renderVisiblePage(items, bodyEl, { priceMap = null, loadingPrices = false } = {}) {
