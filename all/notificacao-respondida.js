@@ -1,4 +1,8 @@
 (async () => {
+    const INSTANCE_KEY = "__setupNinjaAnswerNotificationsInitialized"
+    if (window[INSTANCE_KEY]) return
+    window[INSTANCE_KEY] = true
+
     const DB_NAME = "SetupNinjaDB"
     const STORE_NAME = "answer_status"
     const STORE_NAME_ANSWERED = "questions_answered"
@@ -6,107 +10,171 @@
     const CHECK_INTERVAL_MS = 10 * 60 * 1000
     const MAX_CONCURRENT_CHECKS = 3
 
-    console.log("NOTRESP")
+    const CHANNEL_NAME = "setup-ninja-answer-status"
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(CHANNEL_NAME) : null
+    const escapeHtml = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;")
+    let dbPromise
+    let activePopup
 
-    function getAll(store) {
+    function getDb() {
+        dbPromise ??= openDb(DB_NAME, STORE_NAME).then(db => {
+            db.addEventListener("versionchange", () => {
+                db.close()
+                dbPromise = undefined
+            }, { once: true })
+            return db
+        }).catch(error => {
+            dbPromise = undefined
+            throw error
+        })
+        return dbPromise
+    }
+
+    function read(request) {
         return new Promise((resolve, reject) => {
-            const request = store.getAll()
-
-            request.onerror = () => reject(request.error)
             request.onsuccess = () => resolve(request.result)
+            request.onerror = () => reject(request.error)
         })
     }
 
-    const escapeHtml = (str = "") => str.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;")
+    async function updateStatus(id, changes, onlyIfUnread = false) {
+        const db = await getDb()
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite")
+            const store = tx.objectStore(STORE_NAME)
+            const request = store.get(id)
+            let updated = false
 
-    const db = await openDb(DB_NAME, STORE_NAME)
-    const tx = db.transaction(STORE_NAME, 'readonly')
-    const store = tx.objectStore(STORE_NAME)
-    const data = await getAll(store)
+            tx.oncomplete = () => resolve(updated)
+            tx.onabort = () => reject(tx.error ?? new Error("Grava??o da notifica??o cancelada"))
+            request.onsuccess = () => {
+                const current = request.result
+                if (!current || (onlyIfUnread && current.viewed)) return
+                const next = { ...current, ...changes }
+                if (store.keyPath === null) store.put(next, id)
+                else store.put(next)
+                updated = true
+            }
+        })
+    }
 
-    const now = Date.now()
+    const notifyChange = (id, viewed) => {
+        void window.updateNotificationList?.()
+        channel?.postMessage({ id, viewed })
+    }
 
-    const pending = data.filter(item => {
-        if (item.viewed) return false
-        if (!item.last_checked_at) return true
-        return (now - item.last_checked_at) >= CHECK_INTERVAL_MS
+    channel?.addEventListener("message", ({ data }) => {
+        if (data?.viewed && activePopup?.id === data.id) activePopup.dismiss()
     })
 
-    const getAnswerFromAPI = async (item, retries = 3) => {
-        const { id } = item
+    async function syncActivePopup() {
+        const popup = activePopup
+        if (document.hidden || !popup) return
         try {
-            const res = await fetch(API_URL + `questions/answers/_id/${id}`)
+            const db = await getDb()
+            const store = db.transaction(STORE_NAME).objectStore(STORE_NAME)
+            const current = await read(store.get(popup.id))
+            if (activePopup === popup && (!current || current.viewed)) popup.dismiss()
+        } catch (error) {
+            console.error("[AnswerNotification] Falha ao sincronizar visualiza??o:", error)
+        }
+    }
 
-            if (res.status === 429) {
-                if (retries <= 0) {
-                    item.last_checked_at = Date.now()
-                    await idbSet(DB_NAME, STORE_NAME, id, item)
-                    return null;
+    const hasAnswer = data => typeof data?.answer?.text === "string" &&
+        data.question && data.product
+
+    async function getAnswerFromAPI(id) {
+        for (let retry = 0; ; retry++) {
+            const response = await fetch(API_URL + "questions/answers/_id/" + encodeURIComponent(id))
+            if (response.status === 429) {
+                if (retry === 3) {
+                    await updateStatus(id, { last_checked_at: Date.now() })
+                    return null
                 }
 
-                const retryAfter = res.headers.get("Retry-After")
-                const waitMs = retryAfter ? parseInt(retryAfter) * 1000 : 60_000
-
-                await new Promise(resolve => setTimeout(resolve, waitMs))
-                return getAnswerFromAPI(item, retries - 1)
+                const retryAfter = response.headers.get("Retry-After")
+                const delay = /^\d+$/.test(retryAfter ?? "")
+                    ? Number(retryAfter) * 1000
+                    : Date.parse(retryAfter) - Date.now()
+                await new Promise(resolve => setTimeout(resolve, Number.isFinite(delay) ? Math.max(0, delay) : 60_000))
+                continue
             }
 
-            const json = await res.json()
-
-            item.last_checked_at = Date.now()
-
-            if (json?.data && json?.data?.length > 0) {
-                item.status = "answered"
-                item.answer = json.data[0].answer.text
-
-                await idbSet(DB_NAME, STORE_NAME, id, item)
-                await idbSet(DB_NAME, STORE_NAME_ANSWERED, id, json)
-
-                return json
+            if (!response.ok) throw new Error("HTTP " + response.status)
+            const json = await response.json()
+            const details = json?.data?.[0]
+            const changes = { last_checked_at: Date.now() }
+            if (hasAnswer(details)) {
+                changes.status = "answered"
+                changes.answer = details.answer.text
+                changes.answer_details = details
             }
 
-            await idbSet(DB_NAME, STORE_NAME, id, item)
+            const updated = await updateStatus(id, changes)
+            if (updated && changes.answer_details) {
+                notifyChange(id, false)
+                return details
+            }
             return null
-        } catch (err) {
-            console.error("Erro API:", err)
+        }
+    }
+
+    async function checkAnswer({ id, item }) {
+        try {
+            if (item.status === "answered") {
+                if (hasAnswer(item.answer_details)) return item.answer_details
+                const db = await getDb()
+                if (db.objectStoreNames.contains(STORE_NAME_ANSWERED)) {
+                    const store = db.transaction(STORE_NAME_ANSWERED).objectStore(STORE_NAME_ANSWERED)
+                    const cached = await read(store.get(id))
+                    if (hasAnswer(cached?.data?.[0])) return cached.data[0]
+                }
+            }
+
+            if (Date.now() - (item.last_checked_at || 0) < CHECK_INTERVAL_MS) return null
+            return await getAnswerFromAPI(id)
+        } catch (error) {
+            console.error("[AnswerNotification] Falha ao consultar resposta:", error)
             return null
         }
     }
 
     const answerChecks = new Map()
+    let pending
 
-    const checkAnswer = (item) => {
-        if (!answerChecks.has(item.id)) {
-            const check = item.status == "answered"
-                ? idbGet(DB_NAME, STORE_NAME_ANSWERED, item.id)
-                : getAnswerFromAPI(item)
-
-            answerChecks.set(item.id, check)
+    function prefetch(index) {
+        if (index < pending.length && !answerChecks.has(index)) {
+            answerChecks.set(index, checkAnswer(pending[index]))
         }
-
-        return answerChecks.get(item.id)
+        return answerChecks.get(index)
     }
 
-    const findNextAnswer = async (fromIndex = 0) => {
-        // Mantém a ordem original das notificações, mas antecipa verificações próximas.
-        for (let index = fromIndex; index < Math.min(fromIndex + MAX_CONCURRENT_CHECKS, pending.length); index++) {
-            checkAnswer(pending[index])
+    async function showNextAnswer(fromIndex = 0) {
+        try {
+            for (let index = fromIndex; index < fromIndex + MAX_CONCURRENT_CHECKS; index++) {
+                prefetch(index)
+            }
+
+            for (let index = fromIndex; index < pending.length; index++) {
+                const details = await prefetch(index)
+                const { id } = pending[index]
+                if (details) {
+                    const db = await getDb()
+                    const store = db.transaction(STORE_NAME).objectStore(STORE_NAME)
+                    const current = await read(store.get(id))
+                    if (current && !current.viewed) {
+                        showAnswerNotification(id, details, index)
+                        return
+                    }
+                }
+                prefetch(index + MAX_CONCURRENT_CHECKS)
+            }
+        } catch (error) {
+            console.error("[AnswerNotification] Falha ao abrir notifica??o:", error)
         }
-
-        for (let i = fromIndex; i < pending.length; i++) {
-            const result = await checkAnswer(pending[i])
-
-            const nextToPrefetch = i + MAX_CONCURRENT_CHECKS
-            if (nextToPrefetch < pending.length) checkAnswer(pending[nextToPrefetch])
-
-            if (result) return { answer: result, index: i }
-        }
-        return null
     }
 
-    const showAnswerNotification = (answer, currentIndex) => {
-        const answerId = answer.id
-        const data = answer.data[0]
+    const showAnswerNotification = (id, data, currentIndex) => {
 
         const showAnswerModal = (data) => {
             const answerBg = document.createElement("div")
@@ -133,7 +201,7 @@
           <div class="answer-w-body">
             <div class="answer-b-product-details"> 
               <div class="answer-product-photo">
-                <img src="https://cdn.dooca.store/174137/products/${data.product.img}" alt="${data.product.name}">
+                <img src="https://cdn.dooca.store/174137/products/${escapeHtml(data.product.img)}" alt="${escapeHtml(data.product.name)}">
               </div>
               <div class="answer-product-infos">
                 <h3>${escapeHtml(data.product.name)}</h3>
@@ -147,7 +215,7 @@
               <div class="answer-chat-message message-right">
                 <div class="l1">
                   <span class="answer-customer-alias">
-                    ${escapeHtml(data.question.customer.alias)}
+                    ${escapeHtml(data.question.customer?.alias)}
                   </span>
                   <div class="message-bobble-wrapper">
                     <div class="answer-message-wrapper">
@@ -160,7 +228,7 @@
                       ${data.question.likes && data.question.likes >= 1 ? `
                         <div class="answer-like-container">
                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" xml:space="preserve"><path d="M11 24V14H5v12h6v-2.4h0c1.5 1.6 4.1 2.4 6.2 2.4h6.5c1.1 0 2.1-.8 2.3-2l1.5-8.6c.3-1.5-.9-2.4-2.3-2.4H20V6.4C20 5.1 18.7 4 17.4 4h0C16.1 4 15 5.1 15 6.4v0c0 1.6-.5 3.1-1.4 4.4l-2.6 3" style="fill:none;stroke:#00CE3E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:10"></path></svg>
-                          <span>${data.question.likes}</span>
+                          <span>${escapeHtml(data.question.likes)}</span>
                         </div>
                       ` : ``}
                       <span class="answer-question-date">${formatData}</span>
@@ -192,7 +260,7 @@
             </div>
 
             <div class="answer-w-footer">
-              <a href="https://www.setupninja.com.br/${data.product.link}?utm_source=setupninja&utm_medium=answermodal">
+              <a href="https://www.setupninja.com.br/${escapeHtml(String(data.product.link ?? "").replace(/^\/+/, ""))}?utm_source=setupninja&utm_medium=answermodal">
                 Ver produto na Loja <svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 8.5 5.5 6 3 3.5m3.5 5L9 6 6.5 3.5" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </div>
@@ -200,11 +268,11 @@
         </div>
       `
 
-            const handleModalClose = async () => {
+            const handleModalClose = () => {
+                if (!answerBg.isConnected) return
                 answerBg.remove()
 
-                const next = await findNextAnswer(currentIndex + 1)
-                if (next) showAnswerNotification(next.answer, next.index)
+                void showNextAnswer(currentIndex + 1)
             }
 
             answerBg.addEventListener("mousedown", (e) => {
@@ -235,7 +303,7 @@
       <div class="answer-notification-body">
         <div class="answer-notification-body-wrapper">
           <div class="answer-notification-photo">
-            <img src="https://cdn.dooca.store/174137/products/${data.product.img}" />
+            <img src="https://cdn.dooca.store/174137/products/${escapeHtml(data.product.img)}" />
           </div>
           <div class="answer-notification-text">
             <p>❝${data.answer.text.length > 80 ? escapeHtml(data.answer.text.slice(0, 80)) + "..." : escapeHtml(data.answer.text)}❞</p>
@@ -248,27 +316,39 @@
       </div>
       `
 
-            const handleNotClose = async () => {
+            const closePopup = () => {
+                if (activePopup?.id !== id) return false
+                activePopup = undefined
                 notDiv.remove()
-
-                const next = await findNextAnswer(currentIndex + 1)
-                if (next) showAnswerNotification(next.answer, next.index)
+                return true
             }
+            const dismiss = () => {
+                if (closePopup()) void showNextAnswer(currentIndex + 1)
+            }
+            activePopup = { id, dismiss }
 
-            notDiv.querySelector("#close-answer-notification").addEventListener("click", (e) => {
-                handleNotClose()
-            })
-
-            notDiv.querySelector("#see-answer-button").addEventListener("click", async () => {
-                notDiv.remove()
-
-                showAnswerModal(data)
-
-                let dat = await idbGet(DB_NAME, STORE_NAME, answerId)
-                if (!dat) return null
-                dat.viewed = true
-
-                await idbSet(DB_NAME, STORE_NAME, answerId, dat)
+            const closeButton = notDiv.querySelector("#close-answer-notification")
+            const seeButton = notDiv.querySelector("#see-answer-button")
+            closeButton.addEventListener("click", dismiss)
+            seeButton.addEventListener("click", async () => {
+                seeButton.disabled = closeButton.disabled = true
+                try {
+                    const marked = await updateStatus(id, {
+                        status: "answered",
+                        answer: data.answer.text,
+                        answer_details: data,
+                        viewed: true
+                    }, true)
+                    if (!marked) {
+                        dismiss()
+                        return
+                    }
+                    notifyChange(id, true)
+                    if (closePopup()) showAnswerModal(data)
+                } catch (error) {
+                    console.error("[AnswerNotification] Falha ao marcar resposta como visualizada:", error)
+                    seeButton.disabled = closeButton.disabled = false
+                }
             })
 
             return notDiv
@@ -277,6 +357,18 @@
         document.body.insertAdjacentElement("beforeend", buildNotEle(data))
     }
 
-    const first = await findNextAnswer(0)
-    if (first) showAnswerNotification(first.answer, first.index)
+    try {
+        const db = await getDb()
+        const store = db.transaction(STORE_NAME).objectStore(STORE_NAME)
+        const [keys, items] = await Promise.all([read(store.getAllKeys()), read(store.getAll())])
+        pending = items.map((item, index) => ({ id: keys[index], item })).filter(({ item }) =>
+            !item.viewed && (item.status === "answered" || Date.now() - (item.last_checked_at || 0) >= CHECK_INTERVAL_MS)
+        )
+        document.addEventListener("visibilitychange", syncActivePopup)
+        await showNextAnswer()
+    } catch (error) {
+        channel?.close()
+        window[INSTANCE_KEY] = false
+        console.error("[AnswerNotification] Falha ao carregar perguntas:", error)
+    }
 })()

@@ -9,7 +9,7 @@
     const STORE_NAME = "answer_status";
     const IS_MOBILE = window.innerWidth <= 1199;
 
-    console.log("HISTNOT")
+    const escapeHtml = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 
     const ICONS = {
         close: `<svg aria-hidden="true" width="18" viewBox="0 0 1024 1024" fill="#fff" xmlns="http://www.w3.org/2000/svg">
@@ -267,7 +267,16 @@
     let lastRenderedList = "";
 
     function getDb() {
-        dbPromise ??= openDb(DB_NAME, STORE_NAME);
+        dbPromise ??= openDb(DB_NAME, STORE_NAME).then(db => {
+            db.addEventListener("versionchange", () => {
+                db.close();
+                dbPromise = undefined;
+            }, { once: true });
+            return db;
+        }).catch(error => {
+            dbPromise = undefined;
+            throw error;
+        });
         return dbPromise;
     }
 
@@ -283,6 +292,9 @@
     }
 
     window.updateNotificationList = async () => {
+        const list = document.querySelector("#notification-history-list");
+        if (!list) return;
+
         let answers;
         try {
             answers = await fetchAnswers();
@@ -290,9 +302,6 @@
             console.error("[NotificationHistory] Falha ao atualizar respostas:", err);
             return;
         }
-
-        const list = document.querySelector("#notification-history-list");
-        if (!list) return;
 
         const nextList = renderList(answers);
         if (nextList !== lastRenderedList) {
@@ -319,10 +328,11 @@
     }
 
     function renderItem({ product_name, product_image, product_link, message, status, answer }) {
+        const productPath = String(product_link ?? "").replace(/^\/+/, "");
         const imageHTML = product_image
             ? `<div class="not-item-image-container hover-opacity-md">
-        <a href="https://www.setupninja.com.br${product_link || "/pasta-termica-cooler-master-ice-fusion-v2-rgicfcwr3gp"}">
-          <img src="https://cdn.dooca.store/174137/products/${product_image}" alt="Imagem do produto" ${product_name ? `title="${product_name}"` : ""} loading="lazy"/>
+        <a href="https://www.setupninja.com.br/${escapeHtml(productPath)}">
+          <img src="https://cdn.dooca.store/174137/products/${escapeHtml(product_image)}" alt="Imagem do produto" ${product_name ? `title="${escapeHtml(product_name)}"` : ""} loading="lazy"/>
         </a>
         </div>`
             : "";
@@ -337,7 +347,7 @@
           <div class="notification-item-body">
             ${imageHTML}
             <div class="not-item-info-container">
-              <p>${message}</p>
+              <p>${escapeHtml(message)}</p>
               ${statusHTML}
             </div>
           </div>
@@ -346,7 +356,7 @@
     }
 
     function renderList(answers) {
-        const valid = answers.filter(({ product_image, message }) => product_image && message);
+        const valid = answers.filter(item => item?.message);
         return valid.length > 0
             ? valid.map(renderItem).join("")
             : `<li class="notification-history-empty"><p>Sem perguntas.</p></li>`;
@@ -399,6 +409,7 @@
     }
 
     function openDrawer(drawer, overlay, buttons) {
+        void window.updateNotificationList();
         drawer.classList.add("nh-open");
         overlay.classList.add("nh-visible");
 
@@ -449,30 +460,30 @@
     }
 
     primaryRow.insertAdjacentHTML("beforeend", buildBellHTML());
-    secondaryRow?.insertAdjacentHTML("beforeend", buildBellHTML());
+    secondaryRow?.insertAdjacentHTML("beforeend", buildBellHTML().replace('id="notification-history"', 'id="notification-history-fixed"'));
 
-    const allBells = [...header.querySelectorAll("#notification-history")];
+    const allBells = [...header.querySelectorAll("#notification-history, #notification-history-fixed")];
     const primaryBell = allBells[0];
     if (!primaryBell) {
         window[INSTANCE_KEY] = false;
         return;
     }
 
-    let answers;
-    try {
-        answers = await fetchAnswers();
-    } catch (err) {
-        console.error("[NotificationHistory] Falha ao carregar respostas:", err);
-        return;
-    }
-
-    const initialList = renderList(answers);
+    const initialList = renderList([]);
     const overlay = buildOverlay();
     const drawer = buildDrawer(initialList);
     lastRenderedList = initialList;
 
     document.body.appendChild(overlay);
     document.body.appendChild(drawer);
+    if (typeof BroadcastChannel === "function") {
+        const channel = new BroadcastChannel("setup-ninja-answer-status");
+        channel.addEventListener("message", () => void window.updateNotificationList());
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && isOpen(drawer)) void window.updateNotificationList();
+    });
+    void window.updateNotificationList();
 
     const ac = new AbortController();
     const { signal } = ac;
