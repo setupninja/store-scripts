@@ -1,5 +1,4 @@
 (async () => {
-    console.log("QA - API URL")
     const API_URL = "https://api.setupninjainfo.com.br/customers/";
     const PAGE_SIZE = 10;
     const MAX_PREVIEW = (() => {
