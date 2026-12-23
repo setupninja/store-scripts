@@ -162,6 +162,153 @@
         return { applyBadge, applyCustomCSS, applyIcon, hasAlignment, place };
     })();
 
+    const tagCondition = (() => {
+        const maxLength = 1000;
+        const comparisons = {
+            "==": (left, right) => left === right,
+            "===": (left, right) => left === right,
+            "!=": (left, right) => left !== right,
+            "!==": (left, right) => left !== right,
+            ">": (left, right) => left > right,
+            ">=": (left, right) => left >= right,
+            "<": (left, right) => left < right,
+            "<=": (left, right) => left <= right,
+        };
+        const escapes = { n: "\n", r: "\r", t: "\t" };
+
+        function compile(source) {
+            if (typeof source !== "string" || source.length > maxLength) {
+                throw new SyntaxError(`Use uma expressão de até ${maxLength} caracteres.`);
+            }
+            source = source.trim();
+            const tokenPattern = /\s*(?:(-?(?:\d+(?:\.\d+)?|\.\d+))|("(?:[^"\\\r\n]|\\["'\\nrt])*"|'(?:[^'\\\r\n]|\\["'\\nrt])*')|([a-zA-Z_][a-zA-Z_0-9]*)|(===|!==|==|!=|>=|<=|&&|\|\||[<>!.()]))/y;
+            let offset = 0;
+            let token;
+
+            function fail(message) {
+                throw new SyntaxError(`${message} (posição ${offset + 1}).`);
+            }
+
+            function next() {
+                if (offset === source.length) {
+                    token = null;
+                    return;
+                }
+                tokenPattern.lastIndex = offset;
+                token = tokenPattern.exec(source);
+                if (!token) fail("Símbolo inválido");
+                offset = tokenPattern.lastIndex;
+            }
+
+            function take(...values) {
+                const value = token?.[3] ?? token?.[4];
+                if (!values.includes(value)) return null;
+                next();
+                return value;
+            }
+
+            function expect(value) {
+                if (!take(value)) fail(`Esperava "${value}"`);
+            }
+
+            function readValue() {
+                if (take("product")) {
+                    expect(".");
+                    const field = take("name", "price");
+                    if (!field) fail("Use product.name ou product.price");
+                    return { type: field === "name" ? "string" : "number", read: (product) => product[field] };
+                }
+                if (token?.[1]) {
+                    const value = Number(token[1]);
+                    if (!Number.isFinite(value)) fail("Número fora do intervalo");
+                    next();
+                    return { type: "number", read: () => value };
+                }
+                if (token?.[2]) {
+                    const value = token[2].slice(1, -1).replace(/\\(["'\\nrt])/g, (_, char) => escapes[char] ?? char);
+                    next();
+                    return { type: "string", read: () => value };
+                }
+                fail("Esperava um valor, product.name ou product.price");
+            }
+
+            function predicate() {
+                const left = readValue();
+                if (take(".")) {
+                    expect("includes");
+                    expect("(");
+                    const right = readValue();
+                    expect(")");
+                    if (left.type !== "string" || right.type !== "string") fail("includes() compara textos");
+                    return (product) => {
+                        const text = left.read(product);
+                        const fragment = right.read(product);
+                        return text == null || fragment == null ? null : text.toLowerCase().includes(fragment.toLowerCase());
+                    };
+                }
+                const operator = take(...Object.keys(comparisons));
+                if (!operator) fail("Esperava um operador de comparação");
+                const right = readValue();
+                if (left.type !== right.type) fail("Compare valores do mesmo tipo");
+                const compare = comparisons[operator];
+                return (product) => {
+                    const first = left.read(product);
+                    const second = right.read(product);
+                    return first == null || second == null ? null : compare(first, second);
+                };
+            }
+
+            function unary() {
+                if (take("not", "!")) {
+                    const operand = unary();
+                    return (product) => {
+                        const value = operand(product);
+                        return value === null ? null : !value;
+                    };
+                }
+                if (!take("(")) return predicate();
+                const grouped = disjunction();
+                expect(")");
+                return grouped;
+            }
+
+            function conjunction() {
+                const operands = [unary()];
+                while (take("and", "&&")) operands.push(unary());
+                return (product) => {
+                    let result = true;
+                    for (const operand of operands) {
+                        const value = operand(product);
+                        if (value === false) return false;
+                        if (value === null) result = null;
+                    }
+                    return result;
+                };
+            }
+
+            function disjunction() {
+                const operands = [conjunction()];
+                while (take("or", "||")) operands.push(conjunction());
+                return (product) => {
+                    let result = false;
+                    for (const operand of operands) {
+                        const value = operand(product);
+                        if (value === true) return true;
+                        if (value === null) result = null;
+                    }
+                    return result;
+                };
+            }
+
+            next();
+            const evaluate = disjunction();
+            if (token) fail("Esperava o fim da expressão");
+            return (product) => evaluate(product) === true;
+        }
+
+        return { compile };
+    })();
+
     const api = "https://itag.setupninjainfo.com.br/tags";
     const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
     const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
@@ -304,12 +451,22 @@
         placements.set(placement, { group, ids });
     }
 
-    function renderProduct(tags, root, context, productIds, categories, image, title) {
+    function conditionProduct(root, fallback) {
+        const name = root.dataset.productName ?? fallback?.dataset.productName;
+        const rawPrice = (root.dataset.productPrice ?? fallback?.dataset.productPrice ?? "").trim();
+        const priceText = /^\d+(?:\.\d{3})*,\d+$/.test(rawPrice)
+            ? rawPrice.replaceAll(".", "").replace(",", ".") : rawPrice;
+        const price = /^\d+(?:\.\d+)?$/.test(priceText) ? Number(priceText) : NaN;
+        return { name: name?.trim() || null, price: Number.isFinite(price) ? price : null };
+    }
+
+    function renderProduct(tags, root, context, productIds, categories, image, title, product) {
         const matching = tags.filter((tag) =>
             (tag.tag_context === "all" || tag.tag_context === context)
             && (tag.id_type === "all"
                 || (tag.id_type === "products" && productIds.some((id) => tag.targets.has(id)))
-                || (tag.id_type === "category" && [...categories].some((id) => tag.targets.has(id)))));
+                || (tag.id_type === "category" && [...categories].some((id) => tag.targets.has(id))))
+            && (!tag.matchesCondition || tag.matchesCondition(product)));
         const isImage = (tag) => tag.tag_container === "product_image";
         const beforeTitle = (tag) => tag.custom?.container?.position === "beforeTitle";
         updateGroup(image, root, matching.filter(isImage), context, "image");
@@ -333,7 +490,8 @@
             const productIds = normalizeIds([gridProductId ?? ancestorProductId, card.dataset.productId]);
             cards += 1;
             if (diagnostics && sampleProductIds.size < 10) productIds.forEach((id) => sampleProductIds.add(id));
-            matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card, ancestorGrid), image, title);
+            matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card, ancestorGrid),
+                image, title, conditionProduct(card, ancestorGrid));
         }
         if (diagnostics) {
             Object.assign(diagnostics, {
@@ -355,7 +513,8 @@
             productGallery = image;
         }
         const title = root.querySelector("h1") ?? root.querySelector(".product-title");
-        const pageMatches = renderProduct(tags, root, "product_page", [productId], pageCategories, image, title);
+        const pageMatches = renderProduct(tags, root, "product_page", [productId], pageCategories,
+            image, title, conditionProduct(root));
         if (diagnostics) {
             diagnostics.pageProductIds = [productId];
             diagnostics.pageCategoryIds = [...pageCategories];
@@ -394,7 +553,18 @@
             if (!Array.isArray(records)) throw new Error("Resposta de tags inválida.");
             const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
                 && ["product_image", "product_title"].includes(tag.tag_container))
-                .map((tag) => ({ ...tag, targets: new Set(normalizeIds(tag.ids)) }));
+                .map((tag) => {
+                    let matchesCondition = null;
+                    if (tag.condition != null) {
+                        try {
+                            matchesCondition = tagCondition.compile(tag.condition);
+                        } catch (error) {
+                            if (diagnostics) console.warn(`[ITAG] Condição inválida na tag ${tag.id}.`, error.message);
+                            matchesCondition = () => false;
+                        }
+                    }
+                    return { ...tag, targets: new Set(normalizeIds(tag.ids)), matchesCondition };
+                });
             if (diagnostics) Object.assign(diagnostics, { state: "loaded", tags: tags.length });
             if (!tags.length) return;
             let frame;
@@ -414,7 +584,8 @@
                 subtree: true,
                 attributes: true,
                 attributeFilter: ["data-grid-id", "data-product-id", "data-category-id", "data-category-ids",
-                    "data-product-category-id", "data-product-category-ids", "data-product-url"],
+                    "data-product-category-id", "data-product-category-ids", "data-product-url",
+                    "data-product-name", "data-product-price"],
             });
             window.addEventListener("resize", schedule, { passive: true });
             window.addEventListener("load", schedule, { once: true });
