@@ -1,5 +1,5 @@
 (async () => {
-    const API_URL = "https://customers-stn.vercel.app/";
+    const API_URL = "https://api.setupninjainfo.com.br/customers/";
     const PAGE_SIZE = 10;
     const MAX_PREVIEW = (() => {
         const w = window.innerWidth;
