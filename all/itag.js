@@ -184,17 +184,18 @@
             }
             const vertical = alignments.includes(style.alignItems) ? style.alignItems : "flex-start";
             const horizontal = alignments.includes(style.justifyContent) ? style.justifyContent : "flex-start";
-            const slot = `${vertical}:${horizontal}`;
+            const slot = onImage ? vertical : `${vertical}:${horizontal}`;
             let layer = [...target.children].find((child) => child.dataset.tagSlot === slot);
             if (!layer) {
                 layer = document.createElement("div");
                 layer.className = `tag-style-layer${onImage ? " tag-style-overlay" : ""}`;
                 layer.dataset.tagSlot = slot;
                 layer.style.alignItems = vertical;
-                layer.style.justifyContent = horizontal;
                 target.append(layer);
             }
             layer.append(element);
+            layer.style.justifyContent = onImage && layer.childElementCount > 1 ? "space-between" : horizontal;
+            if (onImage) element.style.order = alignments.indexOf(horizontal);
         }
 
         return { applyBadge, applyContent, applyCustomCSS, applyIcon, applyResponsiveCSS, hasAlignment, imageURL, place };
