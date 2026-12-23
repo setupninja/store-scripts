@@ -560,9 +560,10 @@
         if (!root.isConnected) return;
         const galleries = new Set([...document.querySelectorAll(gallerySelector)]
             .filter((gallery) => !gallery.closest(cardSelector) && !gallery.parentElement?.closest(gallerySelector))
-            .map((gallery) => gallery.matches(".product-gallery:not(.d-lg-none)")
-                ? gallery.querySelector(".product-gallery-main") ?? gallery
-                : gallery));
+            .map((gallery) => gallery.querySelector(".product-gallery-main .owl-stage-outer, .product-gallery-mobile .owl-stage-outer")
+                ?? gallery.querySelector(".owl-stage-outer")
+                ?? gallery.querySelector(".product-gallery-main")
+                ?? gallery));
         for (const previous of productGalleries) {
             if (!galleries.has(previous)) updateGroup(previous, root, [], "product_page", "image");
         }
