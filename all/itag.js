@@ -106,37 +106,57 @@
             return icon;
         }
 
-        function hostedIcon(source) {
+        function imageURL(source) {
+            if (typeof source !== "string" || !/^https:\/\//i.test(source)) return null;
             if (/[\s\\\u0000-\u001f\u007f]/.test(source)) return null;
             try {
                 const url = new URL(source);
                 if (url.protocol !== "https:" || url.username || url.password ||
                     !url.hostname.includes(".") || /(?:^|\.)(?:localhost|local)\.?$/i.test(url.hostname) ||
-                    /^\d+(?:\.\d+){3}$/.test(url.hostname)) return null;
-                const image = document.createElement("img");
-                image.alt = "";
-                image.referrerPolicy = "no-referrer";
-                image.addEventListener("error", () => image.remove(), { once: true });
-                image.src = url.href;
-                return image;
+                    /^\d+(?:\.\d+){3}$/.test(url.hostname) || url.port === "0") return null;
+                return url.href;
             } catch {
                 return null;
             }
         }
 
+        function hostedImage(source, text = "") {
+            const url = imageURL(source);
+            if (!url) return null;
+            const image = document.createElement("img");
+            image.alt = text;
+            image.referrerPolicy = "no-referrer";
+            image.decoding = "async";
+            image.src = url;
+            return image;
+        }
+
+        function applyContent(badge, text, imageUrl) {
+            const image = hostedImage(imageUrl, text);
+            if (!image) {
+                badge.textContent = text;
+                return;
+            }
+            image.className = "product-tag-image";
+            badge.classList.add("product-tag--image");
+            badge.replaceChildren(image);
+        }
+
         function applyIcon(badge, settings) {
             const source = settings?.source?.trim();
             if (!source || source.length > 6000) return;
-            const icon = source.startsWith("<") ? inlineIcon(source) : hostedIcon(source);
+            const icon = source.startsWith("<") ? inlineIcon(source) : hostedImage(source);
             if (!icon) return;
+            if (icon.localName === "img") icon.addEventListener("error", () => icon.remove(), { once: true });
             const position = ["left", "right", "top", "bottom"].includes(settings.position) ? settings.position : "left";
-            const text = document.createElement("span");
-            text.textContent = badge.textContent;
+            const content = document.createElement("span");
+            content.className = "product-tag-content";
+            content.append(...badge.childNodes);
             icon.classList.add("product-tag-icon");
             icon.setAttribute("aria-hidden", "true");
             badge.classList.add("has-icon");
             badge.dataset.iconPosition = position;
-            badge.replaceChildren(...(["right", "bottom"].includes(position) ? [text, icon] : [icon, text]));
+            badge.replaceChildren(...(["right", "bottom"].includes(position) ? [content, icon] : [icon, content]));
         }
 
         function place(element, target, style, onImage) {
@@ -159,7 +179,7 @@
             layer.append(element);
         }
 
-        return { applyBadge, applyCustomCSS, applyIcon, hasAlignment, place };
+        return { applyBadge, applyContent, applyCustomCSS, applyIcon, hasAlignment, imageURL, place };
     })();
 
     const tagCondition = (() => {
@@ -348,6 +368,9 @@
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
         .itag-group .product-tag-icon { flex: none; width: 1.25em; height: 1.25em; object-fit: contain; }
+        .itag-group .product-tag--image { padding: 0; background: transparent; }
+        .itag-group .product-tag-image { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+        .itag-group .product-tag--image .product-tag-content { min-width: 0; min-height: 0; border-radius: inherit; }
     `;
 
     function normalizeIds(value) {
@@ -386,7 +409,7 @@
         const buyButton = tag.source_action === "addToCart" ? root.querySelector(cartButton) : null;
         const badge = document.createElement(link || productLink ? "a" : buyButton ? "button" : "span");
         badge.className = "product-tag";
-        badge.textContent = tag.text;
+        badgeRenderer.applyContent(badge, tag.text, tag.tag_type === "image" ? tag.image_url : null);
         if (link || productLink) {
             badge.href = link || productLink;
             badge.addEventListener("click", (event) => event.stopPropagation());
