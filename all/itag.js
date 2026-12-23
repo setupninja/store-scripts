@@ -1,6 +1,8 @@
 (() => {
     "use strict";
 
+    console.log("ITAG TESTE v0.1")
+
     const badgeRenderer = (() => {
         const alignments = ["flex-start", "center", "flex-end"];
         const pixels = ["width", "height", "borderRadius", "borderWidth", "fontSize"];
