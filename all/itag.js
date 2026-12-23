@@ -68,6 +68,24 @@
             for (const [property, value] of approved) element.style.setProperty(property, value);
         }
 
+        const responsiveState = new WeakMap();
+
+        function applyResponsiveCSS(element, rules, width) {
+            if (!rules?.length) return;
+            const matched = rules.filter((rule) =>
+                (rule.operator === "gt" && width > rule.width)
+                || (rule.operator === "lt" && width < rule.width)
+                || (rule.operator === "eq" && width === rule.width));
+            const current = responsiveState.get(element);
+            if (!current && !matched.length) return;
+            if (current && current.matched.length === matched.length
+                && matched.every((rule, index) => rule === current.matched[index])) return;
+            const base = current?.base ?? element.style.cssText;
+            if (current) element.style.cssText = base;
+            for (const { css } of matched) applyCustomCSS(element, css);
+            responsiveState.set(element, { base, matched });
+        }
+
         const svgNamespace = "http://www.w3.org/2000/svg";
         const svgElements = new Set(["svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "title", "desc"]);
         const svgAttributes = new Set([
@@ -179,7 +197,7 @@
             layer.append(element);
         }
 
-        return { applyBadge, applyContent, applyCustomCSS, applyIcon, hasAlignment, imageURL, place };
+        return { applyBadge, applyContent, applyCustomCSS, applyIcon, applyResponsiveCSS, hasAlignment, imageURL, place };
     })();
 
     const tagCondition = (() => {
@@ -433,7 +451,7 @@
         const style = tag.custom?.container;
         if (!onImage || badgeRenderer.hasAlignment(style)) {
             badgeRenderer.place(badge, group, style, onImage);
-            return;
+            return badge;
         }
         const position = tagPositions.has(tag.tag_position) ? tag.tag_position : "top_left";
         let slot = group.querySelector(`.itag-slot[data-position="${position}"]`);
@@ -444,6 +462,7 @@
             group.append(slot);
         }
         slot.append(badge);
+        return badge;
     }
 
     function updateGroup(target, root, records, context, placement) {
@@ -451,13 +470,28 @@
         let placements = groups.get(target);
         const current = placements?.get(placement);
         const ids = records.map((record) => record.id).join(",");
-        if (current?.group.isConnected && current.ids === ids) return;
+        const width = window.innerWidth;
+        if (current?.group.isConnected && current.ids === ids) {
+            if (current.width !== width) {
+                for (const { badge, rules } of current.responsive) badgeRenderer.applyResponsiveCSS(badge, rules, width);
+                current.width = width;
+            }
+            return;
+        }
         current?.group.remove();
         placements?.delete(placement);
         if (!records.length) return;
         const group = document.createElement("div");
         group.className = "itag-group";
-        for (const tag of records) placeBadge(group, tag, root, context);
+        const responsive = [];
+        for (const tag of records) {
+            const badge = placeBadge(group, tag, root, context);
+            const rules = tag.responsive_styles;
+            if (rules?.length) {
+                badgeRenderer.applyResponsiveCSS(badge, rules, width);
+                responsive.push({ badge, rules });
+            }
+        }
         if (placement === "image") {
             if (getComputedStyle(target).position === "static") target.classList.add("itag-image-host");
             group.classList.add("itag-overlay");
@@ -471,7 +505,7 @@
             placements = new Map();
             groups.set(target, placements);
         }
-        placements.set(placement, { group, ids });
+        placements.set(placement, { group, ids, responsive, width });
     }
 
     function conditionProduct(root, fallback) {
