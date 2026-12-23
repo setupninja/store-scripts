@@ -353,16 +353,11 @@
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
     const diagnostics = dev ? { state: "starting", endpoint: api, origin: window.location.origin } : null;
     if (diagnostics) window.ITAGStorefront = diagnostics;
-    const gallerySelectors = [
-        ".product-gallery-main",
-        ".product-gallery.d-flex.d-lg-none, .product-gallery-mobile",
-        ".swcontainer",
-        ".product-gallery",
-    ];
+    const gallerySelector = ".product-gallery, .product-gallery-main, .product-gallery-mobile, .swcontainer";
     const cartButton = ".product-buy-button, #form-add-cart button[type=submit], form[name=form_add_cart] button[type=submit]";
     const tagPositions = new Set(["top_left", "top_right", "bottom_left", "bottom_right", "center"]);
     const groups = new WeakMap();
-    let productGallery;
+    let productGalleries = new Set();
     const styles = `
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -517,7 +512,7 @@
         return { name: name?.trim() || null, price: Number.isFinite(price) ? price : null };
     }
 
-    function renderProduct(tags, root, context, productIds, categories, image, title, product) {
+    function renderProduct(tags, root, context, productIds, categories, images, title, product) {
         const matching = tags.filter((tag) =>
             (tag.tag_context === "all" || tag.tag_context === context)
             && (tag.id_type === "all"
@@ -526,7 +521,8 @@
             && (!tag.matchesCondition || tag.matchesCondition(product)));
         const isImage = (tag) => tag.tag_container === "product_image";
         const beforeTitle = (tag) => tag.custom?.container?.position === "beforeTitle";
-        updateGroup(image, root, matching.filter(isImage), context, "image");
+        const imageTags = matching.filter(isImage);
+        for (const image of images) updateGroup(image, root, imageTags, context, "image");
         const titleTarget = title?.closest("a") || title;
         updateGroup(titleTarget, root, matching.filter((tag) => !isImage(tag) && beforeTitle(tag)), context, "before");
         updateGroup(titleTarget, root, matching.filter((tag) => !isImage(tag) && !beforeTitle(tag)), context, "after");
@@ -548,7 +544,7 @@
             cards += 1;
             if (diagnostics && sampleProductIds.size < 10) productIds.forEach((id) => sampleProductIds.add(id));
             matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card, ancestorGrid),
-                image, title, conditionProduct(card, ancestorGrid));
+                [image], title, conditionProduct(card, ancestorGrid));
         }
         if (diagnostics) {
             Object.assign(diagnostics, {
@@ -562,16 +558,18 @@
 
     function scanProduct(tags, root, productId, pageCategories) {
         if (!root.isConnected) return;
-        const galleries = gallerySelectors.flatMap((selector) => [...document.querySelectorAll(selector)])
-            .filter((gallery) => !gallery.closest(cardSelector));
-        const image = galleries.find((gallery) => gallery.getClientRects().length > 0) ?? galleries[0];
-        if (productGallery !== image) {
-            updateGroup(productGallery, root, [], "product_page", "image");
-            productGallery = image;
+        const galleries = new Set([...document.querySelectorAll(gallerySelector)]
+            .filter((gallery) => !gallery.closest(cardSelector) && !gallery.parentElement?.closest(gallerySelector))
+            .map((gallery) => gallery.matches(".product-gallery:not(.d-lg-none)")
+                ? gallery.querySelector(".product-gallery-main") ?? gallery
+                : gallery));
+        for (const previous of productGalleries) {
+            if (!galleries.has(previous)) updateGroup(previous, root, [], "product_page", "image");
         }
+        productGalleries = galleries;
         const title = root.querySelector("h1") ?? root.querySelector(".product-title");
         const pageMatches = renderProduct(tags, root, "product_page", [productId], pageCategories,
-            image, title, conditionProduct(root));
+            galleries, title, conditionProduct(root));
         if (diagnostics) {
             diagnostics.pageProductIds = [productId];
             diagnostics.pageCategoryIds = [...pageCategories];
