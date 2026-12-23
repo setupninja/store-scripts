@@ -1,8 +1,6 @@
 (() => {
     "use strict";
 
-    console.log("ITAG TESTE v0.1")
-
     const badgeRenderer = (() => {
         const alignments = ["flex-start", "center", "flex-end"];
         const pixels = ["width", "height", "borderRadius", "borderWidth", "fontSize"];
@@ -166,6 +164,10 @@
 
     const api = "https://itag.setupninjainfo.com.br/tags";
     const cardSelector = "[data-grid-id], .product-card[data-product-id], .js-product-container[data-product-id]";
+    const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
+    const dev = new URLSearchParams(window.location.search).get("dev") === "true";
+    const diagnostics = dev ? { state: "starting", endpoint: api, origin: window.location.origin } : null;
+    if (diagnostics) window.ITAGStorefront = diagnostics;
     const gallerySelectors = [
         ".product-gallery-main",
         ".product-gallery.d-flex.d-lg-none, .product-gallery-mobile",
@@ -298,11 +300,11 @@
         placements.set(placement, { group, ids });
     }
 
-    function renderProduct(tags, root, context, productId, categories, image, title) {
+    function renderProduct(tags, root, context, productIds, categories, image, title) {
         const matching = tags.filter((tag) =>
             (tag.tag_context === "all" || tag.tag_context === context)
             && (tag.id_type === "all"
-                || (tag.id_type === "products" && tag.targets.has(productId))
+                || (tag.id_type === "products" && productIds.some((id) => tag.targets.has(id)))
                 || (tag.id_type === "category" && [...categories].some((id) => tag.targets.has(id)))));
         const isImage = (tag) => tag.tag_container === "product_image";
         const beforeTitle = (tag) => tag.custom?.container?.position === "beforeTitle";
@@ -310,15 +312,32 @@
         const titleTarget = title?.closest("a") || title;
         updateGroup(titleTarget, root, matching.filter((tag) => !isImage(tag) && beforeTitle(tag)), context, "before");
         updateGroup(titleTarget, root, matching.filter((tag) => !isImage(tag) && !beforeTitle(tag)), context, "after");
+        return matching.length;
     }
 
     function scan(tags) {
+        const sampleProductIds = new Set();
+        let cards = 0;
+        let matches = 0;
         for (const card of document.querySelectorAll(cardSelector)) {
-            if (card.parentElement?.closest(cardSelector)) continue;
-            const gridProductId = card.dataset.gridId?.split("-").at(-2);
-            const productId = normalizeIds([card.dataset.productId, gridProductId])[0];
-            renderProduct(tags, card, "product_card", productId, categoryIds(card),
-                card.querySelector("figure, .product-image"), card.querySelector(".product-title"));
+            const title = [...card.querySelectorAll(cardTitleSelector)].find((node) => node.closest(cardSelector) === card);
+            const image = [...card.querySelectorAll("figure, .product-image")].find((node) => node.closest(cardSelector) === card);
+            if (!title && !image) continue;
+            const gridProductId = card.dataset.gridId?.match(/(?:^|-)(\d+)-[^-]+$/)?.[1];
+            const ancestorGrid = card.parentElement?.closest("[data-grid-id]");
+            const ancestorProductId = ancestorGrid?.dataset.gridId?.match(/(?:^|-)(\d+)-[^-]+$/)?.[1];
+            const productIds = normalizeIds([gridProductId ?? ancestorProductId, card.dataset.productId]);
+            cards += 1;
+            if (diagnostics && sampleProductIds.size < 10) productIds.forEach((id) => sampleProductIds.add(id));
+            matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card), image, title);
+        }
+        if (diagnostics) {
+            Object.assign(diagnostics, {
+                cards,
+                cardMatches: matches,
+                displayedBadges: document.querySelectorAll(".itag-group .product-tag").length,
+                sampleProductIds: [...sampleProductIds],
+            });
         }
         if (window.dooca?.template !== "product") return;
         const product = window.dooca.product ?? {};
@@ -332,7 +351,11 @@
             productGallery = image;
         }
         const title = root.querySelector(".product-title, h1") ?? document.querySelector("h1.product-title");
-        renderProduct(tags, root, "product_page", normalizeIds(product.id)[0], categoryIds(root, product), image, title);
+        const pageMatches = renderProduct(tags, root, "product_page", normalizeIds(product.id), categoryIds(root, product), image, title);
+        if (diagnostics) {
+            diagnostics.pageMatches = pageMatches;
+            diagnostics.displayedBadges = document.querySelectorAll(".itag-group .product-tag").length;
+        }
     }
 
     async function start() {
@@ -349,6 +372,7 @@
             const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
                 && ["product_image", "product_title"].includes(tag.tag_container))
                 .map((tag) => ({ ...tag, targets: new Set(normalizeIds(tag.ids)) }));
+            if (diagnostics) Object.assign(diagnostics, { state: "loaded", tags: tags.length });
             if (!tags.length) return;
             let frame;
             const schedule = () => {
@@ -370,9 +394,12 @@
                     "data-product-category-id", "data-product-category-ids", "data-product-url"],
             });
             window.addEventListener("resize", schedule, { passive: true });
+            window.addEventListener("load", schedule, { once: true });
             scan(tags);
+            if (diagnostics) console.info("[ITAG] Diagnóstico da loja", diagnostics);
         } catch (error) {
             stylesheet.remove();
+            if (diagnostics) Object.assign(diagnostics, { state: "error", error: error.message });
             console.warn("[ITAG] Não foi possível carregar as tags da loja.", error);
         }
     }
