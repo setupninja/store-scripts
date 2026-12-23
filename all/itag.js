@@ -163,7 +163,7 @@
     })();
 
     const api = "https://itag.setupninjainfo.com.br/tags";
-    const cardSelector = "[data-grid-id], .product-card[data-product-id], .js-product-container[data-product-id]";
+    const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
     const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
     const diagnostics = dev ? { state: "starting", endpoint: api, origin: window.location.origin } : null;
@@ -210,9 +210,13 @@
         return String(value).split(/[\s,;]+/).filter((id) => /^[1-9]\d*$/.test(id));
     }
 
-    function categoryIds(root, product = {}) {
+    function categoryIds(root, categoryHost, product = {}) {
+        const explicitIds = normalizeIds(root.dataset.categoryId);
+        const inheritedIds = normalizeIds(categoryHost?.dataset.categoryId);
+        if (explicitIds.length) return new Set(explicitIds);
+        if (inheritedIds.length) return new Set(inheritedIds);
         return new Set(normalizeIds([
-            root.dataset.categoryId, root.dataset.categoryIds,
+            root.dataset.categoryIds,
             root.dataset.productCategoryId, root.dataset.productCategoryIds,
             product.category_id, product.category_ids, product.category, product.categories,
         ]));
@@ -315,7 +319,7 @@
         return matching.length;
     }
 
-    function scan(tags) {
+    function scanCards(tags) {
         const sampleProductIds = new Set();
         let cards = 0;
         let matches = 0;
@@ -329,7 +333,7 @@
             const productIds = normalizeIds([gridProductId ?? ancestorProductId, card.dataset.productId]);
             cards += 1;
             if (diagnostics && sampleProductIds.size < 10) productIds.forEach((id) => sampleProductIds.add(id));
-            matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card), image, title);
+            matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card, ancestorGrid), image, title);
         }
         if (diagnostics) {
             Object.assign(diagnostics, {
@@ -339,10 +343,10 @@
                 sampleProductIds: [...sampleProductIds],
             });
         }
-        if (window.dooca?.template !== "product") return;
-        const product = window.dooca.product ?? {};
-        const root = document.querySelector("#product-info, .product-info");
-        if (!root) return;
+    }
+
+    function scanProduct(tags, root, productId, pageCategories) {
+        if (!root.isConnected) return;
         const galleries = gallerySelectors.flatMap((selector) => [...document.querySelectorAll(selector)])
             .filter((gallery) => !gallery.closest(cardSelector));
         const image = galleries.find((gallery) => gallery.getClientRects().length > 0) ?? galleries[0];
@@ -350,9 +354,11 @@
             updateGroup(productGallery, root, [], "product_page", "image");
             productGallery = image;
         }
-        const title = root.querySelector(".product-title, h1") ?? document.querySelector("h1.product-title");
-        const pageMatches = renderProduct(tags, root, "product_page", normalizeIds(product.id), categoryIds(root, product), image, title);
+        const title = root.querySelector("h1") ?? root.querySelector(".product-title");
+        const pageMatches = renderProduct(tags, root, "product_page", [productId], pageCategories, image, title);
         if (diagnostics) {
+            diagnostics.pageProductIds = [productId];
+            diagnostics.pageCategoryIds = [...pageCategories];
             diagnostics.pageMatches = pageMatches;
             diagnostics.displayedBadges = document.querySelectorAll(".itag-group .product-tag").length;
         }
@@ -365,7 +371,24 @@
         stylesheet.textContent = styles;
         document.head.append(stylesheet);
         try {
-            const response = await fetch(api, { credentials: "omit" });
+            const productInfo = document.getElementById("product-info");
+            let endpoint = api;
+            let scan = scanCards;
+            if (productInfo) {
+                const product = window.dooca?.product ?? {};
+                const [productId] = normalizeIds(productInfo.dataset.productId ?? product.id);
+                if (!productId) throw new Error("ID do produto ausente em #product-info.");
+                const categories = productInfo.hasAttribute("data-category-ids")
+                    ? new Set(normalizeIds(productInfo.dataset.categoryIds))
+                    : categoryIds(productInfo, productInfo.closest("[data-category-id]"), product);
+                const url = new URL(`${api}/product`);
+                url.searchParams.set("product_id", productId);
+                for (const id of categories) url.searchParams.append("category_ids", id);
+                endpoint = url.href;
+                scan = (tags) => scanProduct(tags, productInfo, productId, categories);
+            }
+            if (diagnostics) diagnostics.endpoint = endpoint;
+            const response = await fetch(endpoint, { credentials: "omit" });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const records = await response.json();
             if (!Array.isArray(records)) throw new Error("Resposta de tags inválida.");
