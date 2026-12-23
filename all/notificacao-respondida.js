@@ -6,7 +6,7 @@
     const DB_NAME = "SetupNinjaDB"
     const STORE_NAME = "answer_status"
     const STORE_NAME_ANSWERED = "questions_answered"
-    const API_URL = "https://customers-stn.vercel.app/"
+    const API_URL = "https://api.setupninjainfo.com.br/customers/"
     const CHECK_INTERVAL_MS = 10 * 60 * 1000
     const MAX_CONCURRENT_CHECKS = 3
 
