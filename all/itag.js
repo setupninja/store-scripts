@@ -420,7 +420,7 @@
             border: 0; border-radius: 4px; background: #ff6a00; color: #fff;
             font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
         }
-        .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
+        .itag-group :is(a, button, [role="link"], [role="button"]).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
@@ -494,16 +494,32 @@
         }
     }
 
-    function makeBadge(tag, root, context) {
+    function makeBadge(tag, root, context, insideLink) {
         const link = tag.clickable ? safeLink(tag.tag_link) : null;
         const productLink = tag.source_action === "openProduct" && context === "product_card"
             ? safeLink(root.dataset.productUrl || root.querySelector("a[href]")?.href) : null;
         const buyButton = tag.source_action === "addToCart" ? root.querySelector(cartButton) : null;
-        const badge = document.createElement(link || productLink ? "a" : buyButton ? "button" : "span");
+        const destination = link || productLink;
+        const badge = document.createElement(insideLink ? "span" : destination ? "a" : buyButton ? "button" : "span");
         badge.className = "product-tag";
         badgeRenderer.applyContent(badge, tag.text, tag.tag_type === "image" ? tag.image_url : null);
-        if (link || productLink) {
-            badge.href = link || productLink;
+        if (insideLink && (destination || buyButton)) {
+            badge.setAttribute("role", destination ? "link" : "button");
+            badge.tabIndex = 0;
+            badge.addEventListener("click", (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (destination) location.assign(destination);
+                else root.querySelector(cartButton)?.click();
+            });
+            badge.addEventListener("keydown", (event) => {
+                if (event.key !== "Enter" && (destination || event.key !== " ")) return;
+                event.preventDefault();
+                event.stopPropagation();
+                badge.click();
+            });
+        } else if (destination) {
+            badge.href = destination;
             badge.addEventListener("click", (event) => event.stopPropagation());
         } else if (buyButton) {
             badge.type = "button";
@@ -519,8 +535,8 @@
         return badge;
     }
 
-    function placeBadge(group, tag, root, context) {
-        const badge = makeBadge(tag, root, context);
+    function placeBadge(group, tag, root, context, insideLink) {
+        const badge = makeBadge(tag, root, context, insideLink);
         const onImage = tag.tag_container === "product_image";
         const style = tag.custom?.container;
         if (!onImage || badgeRenderer.hasAlignment(style)) {
@@ -560,8 +576,9 @@
         group.className = "itag-group";
         if (context === "product_page" && placement !== "image") group.classList.add("itag-product-title");
         const responsive = [];
+        const insideLink = placement !== "image" && Boolean(target.parentElement?.closest("a[href]"));
         for (const tag of records) {
-            const badge = placeBadge(group, tag, root, context);
+            const badge = placeBadge(group, tag, root, context, insideLink);
             const rules = tag.responsive_styles;
             if (rules?.length) {
                 badgeRenderer.applyResponsiveCSS(badge, rules, viewportWidth);
@@ -650,8 +667,9 @@
             const matching = matchTags(card, productIds, categoryIds(card, ancestorGrid), ancestorGrid);
             if (!matching.length && !previous && !diagnostics) continue;
             const heading = cardElement(card, cardTitleSelector);
-            const title = heading?.closest("a") ?? heading;
             const image = cardElement(card, "figure, .product-image");
+            const link = heading?.closest("a");
+            const title = link && !link.contains(image) ? link : heading;
             if (previous && previous.image !== image) updateGroup(previous.image, card, [], "product_card", "image");
             if (previous && previous.title !== title) clearTitle(previous.title, card, "product_card");
             if (image || title) {
