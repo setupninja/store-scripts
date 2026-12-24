@@ -395,7 +395,7 @@
         .itag-group .product-tag {
             box-sizing: border-box; display: inline-block; max-width: 100%; padding: 6px 10px;
             border: 0; border-radius: 4px; background: #ff6a00; color: #fff;
-            font-size: 12px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+            font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
         }
         .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
