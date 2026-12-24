@@ -386,8 +386,8 @@
         .itag-slot[data-position="center"] { top: 50%; left: 50%; transform: translate(-50%, -50%); }
         .itag-group .product-tag {
             box-sizing: border-box; display: inline-block; max-width: 100%; padding: 6px 10px;
-            border: 0; border-radius: 4px; background: #ff6a00; color: #171717;
-            font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+            border: 0; border-radius: 4px; background: #ff6a00; color: #fff;
+            font-size: 12px; font-weight: 900; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
         }
         .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
