@@ -47,8 +47,9 @@
             "calc", "min", "max", "clamp",
         ]);
 
-        function applyCustomCSS(element, css) {
-            if (typeof css !== "string" || !css) return;
+        const customDeclarations = new Map();
+
+        function parseCustomCSS(css) {
             const declarations = document.createElement("span").style;
             declarations.cssText = css;
             const approved = [];
@@ -61,10 +62,20 @@
                 if ([...functions].some(([, name]) => !appearanceFunctions.has(name.toLowerCase()))) continue;
                 approved.push([property, value]);
             }
-            if (approved.some(([property]) => property === "background-color") &&
-                !approved.some(([property]) => property === "background-image" || property === "background")) {
-                element.style.backgroundImage = "none";
+            const resetBackground = approved.some(([property]) => property === "background-color") &&
+                !approved.some(([property]) => property === "background-image" || property === "background");
+            return { approved, resetBackground };
+        }
+
+        function applyCustomCSS(element, css) {
+            if (typeof css !== "string" || !css) return;
+            let parsed = customDeclarations.get(css);
+            if (!parsed) {
+                parsed = parseCustomCSS(css);
+                customDeclarations.set(css, parsed);
             }
+            const { approved, resetBackground } = parsed;
+            if (resetBackground) element.style.backgroundImage = "none";
             for (const [property, value] of approved) element.style.setProperty(property, value);
         }
 
@@ -170,10 +181,18 @@
             badge.replaceChildren(host);
         }
 
+        const svgIcons = new Map();
+
         function applyIcon(badge, settings) {
             const source = settings?.source?.trim();
             if (!source || source.length > 6000) return;
-            const artwork = source.startsWith("<") ? inlineIcon(source) : hostedImage(source);
+            let artwork;
+            if (source.startsWith("<")) {
+                if (!svgIcons.has(source)) svgIcons.set(source, inlineIcon(source));
+                artwork = svgIcons.get(source)?.cloneNode(true);
+            } else {
+                artwork = hostedImage(source);
+            }
             if (!artwork) return;
             const icon = artwork.localName === "img" ? isolateTagImage(artwork) : artwork;
             if (icon !== artwork) artwork.addEventListener("error", () => icon.remove(), { once: true });
@@ -369,6 +388,9 @@
     const cartButton = ".product-buy-button, #form-add-cart button[type=submit], form[name=form_add_cart] button[type=submit]";
     const tagPositions = new Set(["top_left", "top_right", "bottom_left", "bottom_right", "center"]);
     const groups = new WeakMap();
+    const responsiveGroups = new Set();
+    const renderedCards = new Map();
+    let viewportWidth;
     let productGalleries = new Set();
     let productTitleTarget;
     const styles = `
@@ -424,6 +446,41 @@
             root.dataset.productCategoryId, root.dataset.productCategoryIds,
             product.category_id, product.category_ids, product.category, product.categories,
         ]));
+    }
+
+    function createTagMatcher(tags, context) {
+        const globalTags = [];
+        const byProduct = new Map();
+        const byCategory = new Map();
+        for (const tag of tags) {
+            if (tag.tag_context !== "all" && tag.tag_context !== context) continue;
+            if (tag.id_type === "all") {
+                globalTags.push(tag);
+                continue;
+            }
+            const index = tag.id_type === "products" ? byProduct : tag.id_type === "category" ? byCategory : null;
+            if (!index) continue;
+            for (const id of normalizeIds(tag.ids)) {
+                if (!index.has(id)) index.set(id, []);
+                index.get(id).push(tag);
+            }
+        }
+
+        return (root, productIds, categories, fallback) => {
+            let selected;
+            for (const id of productIds) {
+                const matches = byProduct.get(id);
+                if (matches) for (const tag of matches) (selected ??= new Set(globalTags)).add(tag);
+            }
+            for (const id of categories) {
+                const matches = byCategory.get(id);
+                if (matches) for (const tag of matches) (selected ??= new Set(globalTags)).add(tag);
+            }
+            const candidates = selected ? [...selected].sort((left, right) => left.order - right.order) : globalTags;
+            let product;
+            return candidates.filter((tag) => !tag.matchesCondition
+                || tag.matchesCondition(product ??= conditionProduct(root, fallback)));
+        };
     }
 
     function safeLink(value) {
@@ -485,16 +542,17 @@
         if (!target) return;
         let placements = groups.get(target);
         const current = placements?.get(placement);
-        const ids = records.map((record) => record.id).join(",");
-        const width = window.innerWidth;
-        if (current?.group.isConnected && current.ids === ids) {
-            if (current.width !== width) {
-                for (const { badge, rules } of current.responsive) badgeRenderer.applyResponsiveCSS(badge, rules, width);
-                current.width = width;
+        if (!current && !records.length) return;
+        if (current?.group.isConnected && current.records.length === records.length
+            && records.every((record, index) => record === current.records[index])) {
+            if (current.responsive.length && !responsiveGroups.has(current)) {
+                responsiveGroups.add(current);
+                for (const { badge, rules } of current.responsive) badgeRenderer.applyResponsiveCSS(badge, rules, viewportWidth);
             }
             return;
         }
         current?.group.remove();
+        if (current) responsiveGroups.delete(current);
         placements?.delete(placement);
         if (!records.length) return;
         const group = document.createElement("div");
@@ -505,7 +563,7 @@
             const badge = placeBadge(group, tag, root, context);
             const rules = tag.responsive_styles;
             if (rules?.length) {
-                badgeRenderer.applyResponsiveCSS(badge, rules, width);
+                badgeRenderer.applyResponsiveCSS(badge, rules, viewportWidth);
                 responsive.push({ badge, rules });
             }
         }
@@ -522,7 +580,22 @@
             placements = new Map();
             groups.set(target, placements);
         }
-        placements.set(placement, { group, ids, responsive, width });
+        const entry = { group, records, responsive };
+        placements.set(placement, entry);
+        if (responsive.length) responsiveGroups.add(entry);
+    }
+
+    function updateViewport() {
+        const width = window.innerWidth;
+        if (viewportWidth === width) return;
+        viewportWidth = width;
+        for (const entry of responsiveGroups) {
+            if (!entry.group.isConnected) {
+                responsiveGroups.delete(entry);
+                continue;
+            }
+            for (const { badge, rules } of entry.responsive) badgeRenderer.applyResponsiveCSS(badge, rules, width);
+        }
     }
 
     function conditionProduct(root, fallback) {
@@ -534,50 +607,69 @@
         return { name: name?.trim() || null, price: Number.isFinite(price) ? price : null };
     }
 
-    function renderProduct(tags, root, context, productIds, categories, images, title, product) {
-        const matching = tags.filter((tag) =>
-            (tag.tag_context === "all" || tag.tag_context === context)
-            && (tag.id_type === "all"
-                || (tag.id_type === "products" && productIds.some((id) => tag.targets.has(id)))
-                || (tag.id_type === "category" && [...categories].some((id) => tag.targets.has(id))))
-            && (!tag.matchesCondition || tag.matchesCondition(product)));
-        const isImage = (tag) => tag.tag_container === "product_image";
-        const beforeTitle = (tag) => tag.custom?.container?.position === "beforeTitle";
-        const imageTags = matching.filter(isImage);
-        for (const image of images) updateGroup(image, root, imageTags, context, "image");
-        const specs = context === "product_page" ? root.querySelector("#product-ot-specs-dv, .product-ot-specs-dv") : null;
-        const titleTarget = specs ?? (title?.closest("a") || title);
-        if (context === "product_page" && productTitleTarget !== titleTarget) {
-            updateGroup(productTitleTarget, root, [], context, "before");
-            updateGroup(productTitleTarget, root, [], context, "after");
-            productTitleTarget = titleTarget;
+    function renderMatches(matching, root, context, images, titleTarget, belowSpecs = false) {
+        const imageTags = [], before = [], after = [];
+        for (const tag of matching) {
+            if (tag.tag_container === "product_image") imageTags.push(tag);
+            else if (!belowSpecs && tag.custom?.container?.position === "beforeTitle") before.push(tag);
+            else after.push(tag);
         }
-        const titleTags = matching.filter((tag) => !isImage(tag));
-        updateGroup(titleTarget, root, specs ? [] : titleTags.filter(beforeTitle), context, "before");
-        updateGroup(titleTarget, root, specs ? titleTags : titleTags.filter((tag) => !beforeTitle(tag)), context, "after");
-        return matching.length;
+        for (const image of images) updateGroup(image, root, imageTags, context, "image");
+        updateGroup(titleTarget, root, before, context, "before");
+        updateGroup(titleTarget, root, after, context, "after");
     }
 
-    function scanCards(tags) {
-        const sampleProductIds = new Set();
-        let cards = 0;
-        let matches = 0;
-        for (const card of document.querySelectorAll(cardSelector)) {
-            const title = [...card.querySelectorAll(cardTitleSelector)].find((node) => node.closest(cardSelector) === card);
-            const image = [...card.querySelectorAll("figure, .product-image")].find((node) => node.closest(cardSelector) === card);
-            if (!title && !image) continue;
+    function clearTitle(target, root, context) {
+        updateGroup(target, root, [], context, "before");
+        updateGroup(target, root, [], context, "after");
+    }
+
+    function cardElement(card, selector) {
+        for (const node of card.querySelectorAll(selector)) {
+            if (node.closest(cardSelector) === card) return node;
+        }
+        return null;
+    }
+
+    function scanCards(matchTags, cards) {
+        for (const card of cards) {
+            const previous = renderedCards.get(card);
+            if (!card.isConnected || !card.matches(cardSelector)) {
+                if (previous) {
+                    updateGroup(previous.image, card, [], "product_card", "image");
+                    clearTitle(previous.title, card, "product_card");
+                    renderedCards.delete(card);
+                }
+                continue;
+            }
             const gridProductId = card.dataset.gridId?.match(/(?:^|-)(\d+)-[^-]+$/)?.[1];
             const ancestorGrid = card.parentElement?.closest("[data-grid-id]");
             const ancestorProductId = ancestorGrid?.dataset.gridId?.match(/(?:^|-)(\d+)-[^-]+$/)?.[1];
             const productIds = normalizeIds([gridProductId ?? ancestorProductId, card.dataset.productId]);
-            cards += 1;
-            if (diagnostics && sampleProductIds.size < 10) productIds.forEach((id) => sampleProductIds.add(id));
-            matches += renderProduct(tags, card, "product_card", productIds, categoryIds(card, ancestorGrid),
-                [image], title, conditionProduct(card, ancestorGrid));
+            const matching = matchTags(card, productIds, categoryIds(card, ancestorGrid), ancestorGrid);
+            if (!matching.length && !previous && !diagnostics) continue;
+            const heading = cardElement(card, cardTitleSelector);
+            const title = heading?.closest("a") ?? heading;
+            const image = cardElement(card, "figure, .product-image");
+            if (previous && previous.image !== image) updateGroup(previous.image, card, [], "product_card", "image");
+            if (previous && previous.title !== title) clearTitle(previous.title, card, "product_card");
+            if (image || title) {
+                renderMatches(matching, card, "product_card", [image], title);
+                if (matching.length || diagnostics) renderedCards.set(card, { image, title, productIds, matches: matching.length });
+                else renderedCards.delete(card);
+            } else {
+                renderedCards.delete(card);
+            }
         }
         if (diagnostics) {
+            const sampleProductIds = new Set();
+            let matches = 0;
+            for (const card of renderedCards.values()) {
+                matches += card.matches;
+                if (sampleProductIds.size < 10) card.productIds.forEach((id) => sampleProductIds.add(id));
+            }
             Object.assign(diagnostics, {
-                cards,
+                cards: renderedCards.size,
                 cardMatches: matches,
                 displayedBadges: document.querySelectorAll(".itag-group .product-tag").length,
                 sampleProductIds: [...sampleProductIds],
@@ -585,7 +677,7 @@
         }
     }
 
-    function scanProduct(tags, root, productId, pageCategories) {
+    function scanProduct(matchTags, root, productId, pageCategories) {
         if (!root.isConnected) return;
         const galleries = new Set([...document.querySelectorAll(gallerySelector)]
             .filter((gallery) => !gallery.closest(cardSelector) && !gallery.parentElement?.closest(gallerySelector))
@@ -597,15 +689,99 @@
             if (!galleries.has(previous)) updateGroup(previous, root, [], "product_page", "image");
         }
         productGalleries = galleries;
+        const specs = root.querySelector("#product-ot-specs-dv, .product-ot-specs-dv");
         const title = root.querySelector("h1") ?? root.querySelector(".product-title");
-        const pageMatches = renderProduct(tags, root, "product_page", [productId], pageCategories,
-            galleries, title, conditionProduct(root));
+        const titleTarget = specs ?? title?.closest("a") ?? title;
+        if (productTitleTarget !== titleTarget) {
+            clearTitle(productTitleTarget, root, "product_page");
+            productTitleTarget = titleTarget;
+        }
+        const matching = matchTags(root, [productId], pageCategories);
+        renderMatches(matching, root, "product_page", galleries, titleTarget, Boolean(specs));
         if (diagnostics) {
             diagnostics.pageProductIds = [productId];
             diagnostics.pageCategoryIds = [...pageCategories];
-            diagnostics.pageMatches = pageMatches;
+            diagnostics.pageMatches = matching.length;
             diagnostics.displayedBadges = document.querySelectorAll(".itag-group .product-tag").length;
         }
+    }
+
+    function observeStorefront(matchTags, productInfo, productId, categories) {
+        const dirtyCards = new Set();
+        const galleryStructure = `${gallerySelector}, .owl-stage-outer`;
+        let productDirty = false;
+        let resizePending = false;
+        let frame;
+
+        function addCards(node) {
+            const owner = node.closest(cardSelector);
+            if (owner) dirtyCards.add(owner);
+            if (renderedCards.has(node)) dirtyCards.add(node);
+            for (const card of node.querySelectorAll(cardSelector)) dirtyCards.add(card);
+        }
+
+        function schedule() {
+            if (frame != null) return;
+            frame = requestAnimationFrame(() => {
+                frame = null;
+                if (resizePending) {
+                    resizePending = false;
+                    updateViewport();
+                }
+                if (productDirty) {
+                    productDirty = false;
+                    scanProduct(matchTags, productInfo, productId, categories);
+                }
+                if (dirtyCards.size) {
+                    scanCards(matchTags, dirtyCards);
+                    dirtyCards.clear();
+                }
+            });
+        }
+
+        function initScan() {
+            updateViewport();
+            if (productInfo) scanProduct(matchTags, productInfo, productId, categories);
+            else scanCards(matchTags, document.querySelectorAll(cardSelector));
+        }
+
+        new MutationObserver((mutations) => {
+            for (const { target, addedNodes, removedNodes, type } of mutations) {
+                if (target.closest?.(".itag-group")) continue;
+                if (type === "attributes") {
+                    if (!productInfo) addCards(target);
+                    else if (productInfo.contains(target)) productDirty = true;
+                    continue;
+                }
+                for (const nodes of [addedNodes, removedNodes]) {
+                    for (const node of nodes) {
+                        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(".itag-group")) continue;
+                        if (productInfo) {
+                            productDirty ||= productInfo.contains(target) || node.matches(galleryStructure)
+                                || Boolean(node.querySelector(galleryStructure));
+                        } else {
+                            const owner = target.closest(cardSelector);
+                            if (owner) dirtyCards.add(owner);
+                            addCards(node);
+                        }
+                    }
+                }
+            }
+            if (productDirty || dirtyCards.size) schedule();
+        }).observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["data-grid-id", "data-product-id", "data-category-id", "data-category-ids",
+                "data-product-category-id", "data-product-category-ids", "data-product-url",
+                "data-product-name", "data-product-price"],
+        });
+        window.addEventListener("resize", () => {
+            resizePending = true;
+            schedule();
+        }, { passive: true });
+        window.addEventListener("load", initScan, { once: true });
+        initScan();
     }
 
     async function start() {
@@ -617,19 +793,18 @@
         try {
             const productInfo = document.getElementById("product-info");
             let endpoint = api;
-            let scan = scanCards;
+            let productId, categories;
             if (productInfo) {
                 const product = window.dooca?.product ?? {};
-                const [productId] = normalizeIds(productInfo.dataset.productId ?? product.id);
+                [productId] = normalizeIds(productInfo.dataset.productId ?? product.id);
                 if (!productId) throw new Error("ID do produto ausente em #product-info.");
-                const categories = productInfo.hasAttribute("data-category-ids")
+                categories = productInfo.hasAttribute("data-category-ids")
                     ? new Set(normalizeIds(productInfo.dataset.categoryIds))
                     : categoryIds(productInfo, productInfo.closest("[data-category-id]"), product);
                 const url = new URL(`${api}/product`);
                 url.searchParams.set("product_id", productId);
                 for (const id of categories) url.searchParams.append("category_ids", id);
                 endpoint = url.href;
-                scan = (tags) => scanProduct(tags, productInfo, productId, categories);
             }
             if (diagnostics) diagnostics.endpoint = endpoint;
             const response = await fetch(endpoint, { credentials: "omit" });
@@ -638,7 +813,7 @@
             if (!Array.isArray(records)) throw new Error("Resposta de tags inválida.");
             const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
                 && ["product_image", "product_title"].includes(tag.tag_container))
-                .map((tag) => {
+                .map((tag, order) => {
                     let matchesCondition = null;
                     if (tag.condition != null) {
                         try {
@@ -648,33 +823,12 @@
                             matchesCondition = () => false;
                         }
                     }
-                    return { ...tag, targets: new Set(normalizeIds(tag.ids)), matchesCondition };
+                    return { ...tag, order, matchesCondition };
                 });
             if (diagnostics) Object.assign(diagnostics, { state: "loaded", tags: tags.length });
             if (!tags.length) return;
-            let frame;
-            const schedule = () => {
-                if (frame != null) return;
-                frame = requestAnimationFrame(() => {
-                    frame = null;
-                    scan(tags);
-                });
-            };
-            new MutationObserver((mutations) => {
-                if (mutations.some(({ target, addedNodes, removedNodes, type }) =>
-                    !target.closest?.(".itag-group") && (type === "attributes"
-                        || [...addedNodes, ...removedNodes].some((node) => !node.matches?.(".itag-group"))))) schedule();
-            }).observe(document.body, {
-                childList: true,
-                subtree: true,
-                attributes: true,
-                attributeFilter: ["data-grid-id", "data-product-id", "data-category-id", "data-category-ids",
-                    "data-product-category-id", "data-product-category-ids", "data-product-url",
-                    "data-product-name", "data-product-price"],
-            });
-            window.addEventListener("resize", schedule, { passive: true });
-            window.addEventListener("load", schedule, { once: true });
-            scan(tags);
+            const matchTags = createTagMatcher(tags, productInfo ? "product_page" : "product_card");
+            observeStorefront(matchTags, productInfo, productId, categories);
             if (diagnostics) console.info("[ITAG] Diagnóstico da loja", diagnostics);
         } catch (error) {
             stylesheet.remove();
