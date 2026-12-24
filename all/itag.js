@@ -379,7 +379,7 @@
     })();
 
     const api = "https://itag.setupninjainfo.com.br/tags";
-    const tagCacheTTL = 6 * 60 * 60 * 1000;
+    const tagCacheTTL = 3 * 60 * 60 * 1000;
     const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
     const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
