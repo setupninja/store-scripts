@@ -379,6 +379,7 @@
     })();
 
     const api = "https://itag.setupninjainfo.com.br/tags";
+    const tagCacheTTL = 6 * 60 * 60 * 1000;
     const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
     const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
@@ -803,15 +804,31 @@
                     : categoryIds(productInfo, productInfo.closest("[data-category-id]"), product);
                 const url = new URL(`${api}/product`);
                 url.searchParams.set("product_id", productId);
-                for (const id of categories) url.searchParams.append("category_ids", id);
+                for (const id of [...categories].sort()) url.searchParams.append("category_ids", id);
                 endpoint = url.href;
             }
             if (diagnostics) diagnostics.endpoint = endpoint;
-            const response = await fetch(endpoint, { credentials: "omit" });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const records = await response.json();
+            let pending;
+            const fetchTags = () => pending ??= (async () => {
+                const response = await fetch(endpoint, { credentials: "omit" });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                if (!Array.isArray(data)) throw new Error("Resposta de tags inválida.");
+                return data;
+            })();
+            const records = typeof GET_CACHED_DATA === "function"
+                ? await GET_CACHED_DATA(`itag:storefront:v1:${endpoint}`, tagCacheTTL, fetchTags, true, "ITAGStorefront", "tags")
+                : await fetchTags();
             if (!Array.isArray(records)) throw new Error("Resposta de tags inválida.");
+            const now = records.some((tag) => tag?.schedule?.ends_at)
+                ? new Intl.DateTimeFormat("sv-SE", {
+                    timeZone: "America/Sao_Paulo",
+                    dateStyle: "short",
+                    timeStyle: "medium",
+                }).format(new Date()).replace(" ", "T")
+                : null;
             const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
+                && (!tag.schedule?.ends_at || now < tag.schedule.ends_at)
                 && ["product_image", "product_title"].includes(tag.tag_container))
                 .map((tag, order) => {
                     let matchesCondition = null;
