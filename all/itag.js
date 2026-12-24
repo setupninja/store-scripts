@@ -360,7 +360,6 @@
     })();
 
     const api = "https://itag.setupninjainfo.com.br/tags";
-    const allowedTagIds = new Set([1000002, 1000001]);
     const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
     const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
@@ -620,7 +619,7 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const records = await response.json();
             if (!Array.isArray(records)) throw new Error("Resposta de tags inválida.");
-            const tags = records.filter((tag) => tag && allowedTagIds.has(tag.id) && tag.active !== false && typeof tag.text === "string"
+            const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
                 && ["product_image", "product_title"].includes(tag.tag_container))
                 .map((tag) => {
                     let matchesCondition = null;
