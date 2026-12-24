@@ -381,7 +381,6 @@
     const api = "https://itag.setupninjainfo.com.br/tags";
     const tagCacheTTL = 3 * 60 * 60 * 1000;
     const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
-    const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
     const diagnostics = dev ? { state: "starting", endpoint: api, origin: window.location.origin } : null;
     if (diagnostics) window.ITAGStorefront = diagnostics;
@@ -420,7 +419,7 @@
             border: 0; border-radius: 4px; background: #ff6a00; color: #fff;
             font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
         }
-        .itag-group :is(a, button, [role="link"], [role="button"]).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
+        .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
@@ -494,31 +493,16 @@
         }
     }
 
-    function makeBadge(tag, root, context, insideLink) {
+    function makeBadge(tag, root, context) {
         const link = tag.clickable ? safeLink(tag.tag_link) : null;
         const productLink = tag.source_action === "openProduct" && context === "product_card"
             ? safeLink(root.dataset.productUrl || root.querySelector("a[href]")?.href) : null;
         const buyButton = tag.source_action === "addToCart" ? root.querySelector(cartButton) : null;
         const destination = link || productLink;
-        const badge = document.createElement(insideLink ? "span" : destination ? "a" : buyButton ? "button" : "span");
+        const badge = document.createElement(destination ? "a" : buyButton ? "button" : "span");
         badge.className = "product-tag";
         badgeRenderer.applyContent(badge, tag.text, tag.tag_type === "image" ? tag.image_url : null);
-        if (insideLink && (destination || buyButton)) {
-            badge.setAttribute("role", destination ? "link" : "button");
-            badge.tabIndex = 0;
-            badge.addEventListener("click", (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                if (destination) location.assign(destination);
-                else root.querySelector(cartButton)?.click();
-            });
-            badge.addEventListener("keydown", (event) => {
-                if (event.key !== "Enter" && (destination || event.key !== " ")) return;
-                event.preventDefault();
-                event.stopPropagation();
-                badge.click();
-            });
-        } else if (destination) {
+        if (destination) {
             badge.href = destination;
             badge.addEventListener("click", (event) => event.stopPropagation());
         } else if (buyButton) {
@@ -535,8 +519,8 @@
         return badge;
     }
 
-    function placeBadge(group, tag, root, context, insideLink) {
-        const badge = makeBadge(tag, root, context, insideLink);
+    function placeBadge(group, tag, root, context) {
+        const badge = makeBadge(tag, root, context);
         const onImage = tag.tag_container === "product_image";
         const style = tag.custom?.container;
         if (!onImage || badgeRenderer.hasAlignment(style)) {
@@ -562,6 +546,7 @@
         if (!current && !records.length) return;
         if (current?.group.isConnected && current.records.length === records.length
             && records.every((record, index) => record === current.records[index])) {
+            if (placement === "card-end" && current.group !== target.lastElementChild) target.append(current.group);
             if (current.responsive.length && !responsiveGroups.has(current)) {
                 responsiveGroups.add(current);
                 for (const { badge, rules } of current.responsive) badgeRenderer.applyResponsiveCSS(badge, rules, viewportWidth);
@@ -576,9 +561,8 @@
         group.className = "itag-group";
         if (context === "product_page" && placement !== "image") group.classList.add("itag-product-title");
         const responsive = [];
-        const insideLink = placement !== "image" && Boolean(target.parentElement?.closest("a[href]"));
         for (const tag of records) {
-            const badge = placeBadge(group, tag, root, context, insideLink);
+            const badge = placeBadge(group, tag, root, context);
             const rules = tag.responsive_styles;
             if (rules?.length) {
                 badgeRenderer.applyResponsiveCSS(badge, rules, viewportWidth);
@@ -589,6 +573,8 @@
             if (getComputedStyle(target).position === "static") target.classList.add("itag-image-host");
             group.classList.add("itag-overlay");
             target.prepend(group);
+        } else if (placement === "card-end") {
+            target.append(group);
         } else if (placement === "before") {
             target.before(group);
         } else {
@@ -629,10 +615,14 @@
         const imageTags = [], before = [], after = [];
         for (const tag of matching) {
             if (tag.tag_container === "product_image") imageTags.push(tag);
-            else if (!belowSpecs && tag.custom?.container?.position === "beforeTitle") before.push(tag);
+            else if (context === "product_page" && !belowSpecs && tag.custom?.container?.position === "beforeTitle") before.push(tag);
             else after.push(tag);
         }
         for (const image of images) updateGroup(image, root, imageTags, context, "image");
+        if (context === "product_card") {
+            updateGroup(root, root, after, context, "card-end");
+            return;
+        }
         updateGroup(titleTarget, root, before, context, "before");
         updateGroup(titleTarget, root, after, context, "after");
     }
@@ -655,7 +645,7 @@
             if (!card.isConnected || !card.matches(cardSelector)) {
                 if (previous) {
                     updateGroup(previous.image, card, [], "product_card", "image");
-                    clearTitle(previous.title, card, "product_card");
+                    updateGroup(card, card, [], "product_card", "card-end");
                     renderedCards.delete(card);
                 }
                 continue;
@@ -666,19 +656,11 @@
             const productIds = normalizeIds([gridProductId ?? ancestorProductId, card.dataset.productId]);
             const matching = matchTags(card, productIds, categoryIds(card, ancestorGrid), ancestorGrid);
             if (!matching.length && !previous && !diagnostics) continue;
-            const heading = cardElement(card, cardTitleSelector);
             const image = cardElement(card, "figure, .product-image");
-            const link = heading?.closest("a");
-            const title = link && !link.contains(image) ? link : heading;
             if (previous && previous.image !== image) updateGroup(previous.image, card, [], "product_card", "image");
-            if (previous && previous.title !== title) clearTitle(previous.title, card, "product_card");
-            if (image || title) {
-                renderMatches(matching, card, "product_card", [image], title);
-                if (matching.length || diagnostics) renderedCards.set(card, { image, title, productIds, matches: matching.length });
-                else renderedCards.delete(card);
-            } else {
-                renderedCards.delete(card);
-            }
+            renderMatches(matching, card, "product_card", [image], null);
+            if (matching.length || diagnostics) renderedCards.set(card, { image, productIds, matches: matching.length });
+            else renderedCards.delete(card);
         }
         if (diagnostics) {
             const sampleProductIds = new Set();
