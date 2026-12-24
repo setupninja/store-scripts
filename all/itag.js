@@ -370,6 +370,7 @@
     const tagPositions = new Set(["top_left", "top_right", "bottom_left", "bottom_right", "center"]);
     const groups = new WeakMap();
     let productGalleries = new Set();
+    let productTitleTarget;
     const styles = `
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -542,9 +543,16 @@
         const beforeTitle = (tag) => tag.custom?.container?.position === "beforeTitle";
         const imageTags = matching.filter(isImage);
         for (const image of images) updateGroup(image, root, imageTags, context, "image");
-        const titleTarget = title?.closest("a") || title;
-        updateGroup(titleTarget, root, matching.filter((tag) => !isImage(tag) && beforeTitle(tag)), context, "before");
-        updateGroup(titleTarget, root, matching.filter((tag) => !isImage(tag) && !beforeTitle(tag)), context, "after");
+        const specs = context === "product_page" ? root.querySelector("#product-ot-specs-dv, .product-ot-specs-dv") : null;
+        const titleTarget = specs ?? (title?.closest("a") || title);
+        if (context === "product_page" && productTitleTarget !== titleTarget) {
+            updateGroup(productTitleTarget, root, [], context, "before");
+            updateGroup(productTitleTarget, root, [], context, "after");
+            productTitleTarget = titleTarget;
+        }
+        const titleTags = matching.filter((tag) => !isImage(tag));
+        updateGroup(titleTarget, root, specs ? [] : titleTags.filter(beforeTitle), context, "before");
+        updateGroup(titleTarget, root, specs ? titleTags : titleTags.filter((tag) => !beforeTitle(tag)), context, "after");
         return matching.length;
     }
 
