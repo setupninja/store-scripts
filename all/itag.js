@@ -373,6 +373,7 @@
     const styles = `
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
+        .itag-group:not(.itag-overlay) { width: 100%; }
         .itag-group:not(.itag-overlay) .product-tag { flex: 1; }
         .itag-group.itag-overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
         .itag-group .tag-style-layer { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
