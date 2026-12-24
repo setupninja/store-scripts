@@ -374,7 +374,13 @@
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
-        .itag-group:not(.itag-overlay) .product-tag { flex: 1; }
+        .itag-group:not(.itag-overlay) .product-tag {
+            flex: 1 1 max-content; min-width: 0; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        .itag-group:not(.itag-overlay) .product-tag-content {
+            min-width: 0; overflow: hidden; text-overflow: ellipsis;
+        }
         .itag-group.itag-overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
         .itag-group .tag-style-layer { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
         .itag-group .tag-style-overlay { position: absolute; inset: 8px; width: auto; pointer-events: none; }
