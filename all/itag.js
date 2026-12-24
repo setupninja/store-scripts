@@ -94,6 +94,7 @@
             "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset",
             "fill-rule", "clip-rule", "opacity", "transform", "vector-effect", "preserveAspectRatio",
         ]);
+        
         const svgPaint = /^(?:#[0-9a-f]{3,8}|[a-z]+|rgba?\([0-9.,% +/\-]+\))$/i;
 
         function inlineIcon(source) {
@@ -149,23 +150,33 @@
             return image;
         }
 
+        function isolateTagImage(image) {
+            const host = document.createElement("span");
+            const shadow = host.attachShadow({ mode: "open" });
+            image.style.cssText = "display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit";
+            shadow.append(image);
+            return host;
+        }
+
         function applyContent(badge, text, imageUrl) {
             const image = hostedImage(imageUrl, text);
             if (!image) {
                 badge.textContent = text;
                 return;
             }
-            image.className = "product-tag-image";
+            const host = isolateTagImage(image);
+            host.className = "product-tag-image";
             badge.classList.add("product-tag--image");
-            badge.replaceChildren(image);
+            badge.replaceChildren(host);
         }
 
         function applyIcon(badge, settings) {
             const source = settings?.source?.trim();
             if (!source || source.length > 6000) return;
-            const icon = source.startsWith("<") ? inlineIcon(source) : hostedImage(source);
-            if (!icon) return;
-            if (icon.localName === "img") icon.addEventListener("error", () => icon.remove(), { once: true });
+            const artwork = source.startsWith("<") ? inlineIcon(source) : hostedImage(source);
+            if (!artwork) return;
+            const icon = artwork.localName === "img" ? isolateTagImage(artwork) : artwork;
+            if (icon !== artwork) artwork.addEventListener("error", () => icon.remove(), { once: true });
             const position = ["left", "right", "top", "bottom"].includes(settings.position) ? settings.position : "left";
             const content = document.createElement("span");
             content.className = "product-tag-content";
@@ -349,6 +360,7 @@
     })();
 
     const api = "https://itag.setupninjainfo.com.br/tags";
+    const allowedTagIds = new Set([1000002, 1000001]);
     const cardSelector = "[data-grid-id], :is(.product-card, .js-product-container):is([data-product-id], [data-category-id])";
     const cardTitleSelector = ".product-title, .product-card-title, .product-item-name";
     const dev = new URLSearchParams(window.location.search).get("dev") === "true";
@@ -383,7 +395,7 @@
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
         .itag-group .product-tag-icon { flex: none; width: 1.25em; height: 1.25em; object-fit: contain; }
         .itag-group .product-tag--image { padding: 0; background: transparent; }
-        .itag-group .product-tag-image { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+        .itag-group .product-tag-image { display: block; width: 100%; height: 100%; border-radius: inherit; }
         .itag-group .product-tag--image .product-tag-content { min-width: 0; min-height: 0; border-radius: inherit; }
     `;
 
@@ -608,7 +620,7 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const records = await response.json();
             if (!Array.isArray(records)) throw new Error("Resposta de tags inválida.");
-            const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
+            const tags = records.filter((tag) => tag && allowedTagIds.has(tag.id) && tag.active !== false && typeof tag.text === "string"
                 && ["product_image", "product_title"].includes(tag.tag_container))
                 .map((tag) => {
                     let matchesCondition = null;
