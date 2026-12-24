@@ -375,6 +375,7 @@
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
+        .itag-group.itag-product-title { margin-top: 5px; }
         .itag-group:not(.itag-overlay) .product-tag {
             flex: 1 1 max-content; min-width: 0; white-space: nowrap;
             overflow: hidden; text-overflow: ellipsis;
@@ -498,6 +499,7 @@
         if (!records.length) return;
         const group = document.createElement("div");
         group.className = "itag-group";
+        if (context === "product_page" && placement !== "image") group.classList.add("itag-product-title");
         const responsive = [];
         for (const tag of records) {
             const badge = placeBadge(group, tag, root, context);
