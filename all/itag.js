@@ -399,7 +399,7 @@
         .itag-group:not(.itag-overlay) { width: 100%; }
         .itag-group.itag-product-title { margin-top: 5px; }
         .itag-group:not(.itag-overlay) .product-tag {
-            flex: 1 1 max-content; min-width: 0; white-space: nowrap;
+            flex: 1 1 auto; min-width: 0; white-space: nowrap;
             overflow: hidden; text-overflow: ellipsis;
         }
         .itag-group:not(.itag-overlay) .product-tag-content {
@@ -522,9 +522,13 @@
     function placeBadge(group, tag, root, context) {
         const badge = makeBadge(tag, root, context);
         const onImage = tag.tag_container === "product_image";
+        if (!onImage) {
+            group.append(badge);
+            return badge;
+        }
         const style = tag.custom?.container;
-        if (!onImage || badgeRenderer.hasAlignment(style)) {
-            badgeRenderer.place(badge, group, style, onImage);
+        if (badgeRenderer.hasAlignment(style)) {
+            badgeRenderer.place(badge, group, style, true);
             return badge;
         }
         const position = tagPositions.has(tag.tag_position) ? tag.tag_position : "top_left";
