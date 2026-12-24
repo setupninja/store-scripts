@@ -283,15 +283,16 @@
             function readValue() {
                 if (take("product")) {
                     expect(".");
-                    const field = take("name", "price");
-                    if (!field) fail("Use product.name ou product.price");
-                    return { type: field === "name" ? "string" : "number", read: (product) => product[field] };
+                    const field = take("name", "price", "categories");
+                    if (!field) fail("Use product.name, product.price ou product.categories");
+                    const type = field === "categories" ? "categories" : field === "name" ? "string" : "number";
+                    return { type, read: (product) => product[field] };
                 }
                 if (token?.[1]) {
                     const value = Number(token[1]);
                     if (!Number.isFinite(value)) fail("Número fora do intervalo");
                     next();
-                    return { type: "number", read: () => value };
+                    return { literal: value, type: "number", read: () => value };
                 }
                 if (token?.[2]) {
                     const value = token[2].slice(1, -1).replace(/\\(["'\\nrt])/g, (_, char) => escapes[char] ?? char);
@@ -308,6 +309,11 @@
                     expect("(");
                     const right = readValue();
                     expect(")");
+                    if (left.type === "categories") {
+                        const id = right.literal;
+                        if (right.type !== "number" || !Number.isSafeInteger(id) || id < 1) fail("Informe um ID de categoria válido");
+                        return (product) => product.categories?.has(String(id)) ?? null;
+                    }
                     if (left.type !== "string" || right.type !== "string") fail("includes() compara textos");
                     return (product) => {
                         const text = left.read(product);
@@ -318,6 +324,7 @@
                 const operator = take(...Object.keys(comparisons));
                 if (!operator) fail("Esperava um operador de comparação");
                 const right = readValue();
+                if (left.type === "categories" || right.type === "categories") fail("Use product.categories.includes(id)");
                 if (left.type !== right.type) fail("Compare valores do mesmo tipo");
                 const compare = comparisons[operator];
                 return (product) => {
@@ -479,7 +486,7 @@
             const candidates = selected ? [...selected].sort((left, right) => left.order - right.order) : globalTags;
             let product;
             return candidates.filter((tag) => !tag.matchesCondition
-                || tag.matchesCondition(product ??= conditionProduct(root, fallback)));
+                || tag.matchesCondition(product ??= conditionProduct(root, fallback, categories)));
         };
     }
 
@@ -543,12 +550,12 @@
         return badge;
     }
 
-    function updateGroup(target, root, records, context, placement) {
+    function updateGroup(target, root, records, context, placement, product, productKey) {
         if (!target) return;
         let placements = groups.get(target);
         const current = placements?.get(placement);
         if (!current && !records.length) return;
-        if (current?.group.isConnected && current.records.length === records.length
+        if (current?.group.isConnected && current.productKey === productKey && current.records.length === records.length
             && records.every((record, index) => record === current.records[index])) {
             if (placement === "card-end" && current.group !== target.lastElementChild) target.append(current.group);
             if (current.responsive.length && !responsiveGroups.has(current)) {
@@ -567,6 +574,9 @@
         const responsive = [];
         for (const tag of records) {
             const badge = placeBadge(group, tag, root, context);
+            for (const rule of tag.conditionalRules) {
+                if (rule.matches(product)) badgeRenderer.applyCustomCSS(badge, rule.css);
+            }
             const rules = tag.responsive_styles;
             if (rules?.length) {
                 badgeRenderer.applyResponsiveCSS(badge, rules, viewportWidth);
@@ -588,7 +598,7 @@
             placements = new Map();
             groups.set(target, placements);
         }
-        const entry = { group, records, responsive };
+        const entry = { group, records, responsive, productKey };
         placements.set(placement, entry);
         if (responsive.length) responsiveGroups.add(entry);
     }
@@ -606,29 +616,35 @@
         }
     }
 
-    function conditionProduct(root, fallback) {
+    function conditionProduct(root, fallback, categories) {
         const name = root.dataset.productName ?? fallback?.dataset.productName;
         const rawPrice = (root.dataset.productPrice ?? fallback?.dataset.productPrice ?? "").trim();
         const priceText = /^\d+(?:\.\d{3})*,\d+$/.test(rawPrice)
             ? rawPrice.replaceAll(".", "").replace(",", ".") : rawPrice;
         const price = /^\d+(?:\.\d+)?$/.test(priceText) ? Number(priceText) : NaN;
-        return { name: name?.trim() || null, price: Number.isFinite(price) ? price : null };
+        const ids = new Set([
+            ...(categories ?? []),
+            ...normalizeIds([root.dataset.categoryIds, root.dataset.productCategoryIds, root.dataset.productCategoryId]),
+        ]);
+        return { name: name?.trim() || null, price: Number.isFinite(price) ? price : null, categories: ids.size ? ids : null };
     }
 
-    function renderMatches(matching, root, context, images, titleTarget, belowSpecs = false) {
+    function renderMatches(matching, root, context, images, titleTarget, belowSpecs, categories, fallback) {
         const imageTags = [], before = [], after = [];
         for (const tag of matching) {
             if (tag.tag_container === "product_image") imageTags.push(tag);
             else if (context === "product_page" && !belowSpecs && tag.custom?.container?.position === "beforeTitle") before.push(tag);
             else after.push(tag);
         }
-        for (const image of images) updateGroup(image, root, imageTags, context, "image");
+        const product = matching.some((tag) => tag.conditionalRules.length) ? conditionProduct(root, fallback, categories) : null;
+        const productKey = product ? JSON.stringify([product.name, product.price, [...(product.categories ?? [])].sort()]) : undefined;
+        for (const image of images) updateGroup(image, root, imageTags, context, "image", product, productKey);
         if (context === "product_card") {
-            updateGroup(root, root, after, context, "card-end");
+            updateGroup(root, root, after, context, "card-end", product, productKey);
             return;
         }
-        updateGroup(titleTarget, root, before, context, "before");
-        updateGroup(titleTarget, root, after, context, "after");
+        updateGroup(titleTarget, root, before, context, "before", product, productKey);
+        updateGroup(titleTarget, root, after, context, "after", product, productKey);
     }
 
     function clearTitle(target, root, context) {
@@ -658,11 +674,12 @@
             const ancestorGrid = card.parentElement?.closest("[data-grid-id]");
             const ancestorProductId = ancestorGrid?.dataset.gridId?.match(/(?:^|-)(\d+)-[^-]+$/)?.[1];
             const productIds = normalizeIds([gridProductId ?? ancestorProductId, card.dataset.productId]);
-            const matching = matchTags(card, productIds, categoryIds(card, ancestorGrid), ancestorGrid);
+            const categories = categoryIds(card, ancestorGrid);
+            const matching = matchTags(card, productIds, categories, ancestorGrid);
             if (!matching.length && !previous && !diagnostics) continue;
             const image = cardElement(card, "figure, .product-image");
             if (previous && previous.image !== image) updateGroup(previous.image, card, [], "product_card", "image");
-            renderMatches(matching, card, "product_card", [image], null);
+            renderMatches(matching, card, "product_card", [image], null, false, categories, ancestorGrid);
             if (matching.length || diagnostics) renderedCards.set(card, { image, productIds, matches: matching.length });
             else renderedCards.delete(card);
         }
@@ -701,11 +718,13 @@
             clearTitle(productTitleTarget, root, "product_page");
             productTitleTarget = titleTarget;
         }
-        const matching = matchTags(root, [productId], pageCategories);
-        renderMatches(matching, root, "product_page", galleries, titleTarget, Boolean(specs));
+        const categories = root.hasAttribute("data-category-ids")
+            ? new Set(normalizeIds(root.dataset.categoryIds)) : pageCategories;
+        const matching = matchTags(root, [productId], categories);
+        renderMatches(matching, root, "product_page", galleries, titleTarget, Boolean(specs), categories);
         if (diagnostics) {
             diagnostics.pageProductIds = [productId];
-            diagnostics.pageCategoryIds = [...pageCategories];
+            diagnostics.pageCategoryIds = [...categories];
             diagnostics.pageMatches = matching.length;
             diagnostics.displayedBadges = document.querySelectorAll(".itag-group .product-tag").length;
         }
@@ -831,6 +850,7 @@
                     timeStyle: "medium",
                 }).format(new Date()).replace(" ", "T")
                 : null;
+            const compiledConditions = new Map();
             const tags = records.filter((tag) => tag && tag.active !== false && typeof tag.text === "string"
                 && (!tag.schedule?.ends_at || now < tag.schedule.ends_at)
                 && ["product_image", "product_title"].includes(tag.tag_container))
@@ -844,7 +864,22 @@
                             matchesCondition = () => false;
                         }
                     }
-                    return { ...tag, order, matchesCondition };
+                    const conditionalRules = [];
+                    for (const rule of Array.isArray(tag.conditional_styles) ? tag.conditional_styles : []) {
+                        if (typeof rule?.property !== "string" || typeof rule.value !== "string") continue;
+                        if (!compiledConditions.has(rule.condition)) {
+                            let matches = null;
+                            try {
+                                matches = tagCondition.compile(rule.condition);
+                            } catch (error) {
+                                if (diagnostics) console.warn("[ITAG] Condição de CSS inválida.", error.message);
+                            }
+                            compiledConditions.set(rule.condition, matches);
+                        }
+                        const matches = compiledConditions.get(rule.condition);
+                        if (matches) conditionalRules.push({ matches, css: `${rule.property}: ${rule.value};` });
+                    }
+                    return { ...tag, order, matchesCondition, conditionalRules };
                 });
             if (diagnostics) Object.assign(diagnostics, { state: "loaded", tags: tags.length });
             if (!tags.length) return;
