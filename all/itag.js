@@ -415,18 +415,19 @@
         .itag-group.itag-overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
         .itag-group .tag-style-layer { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
         .itag-group .tag-style-overlay { position: absolute; inset: 8px; width: auto; pointer-events: none; }
-        .itag-group .itag-slot { position: absolute; display: flex; flex-direction: column; gap: 4px; max-width: calc(100% - 16px); }
+        .itag-group .itag-slot { position: absolute; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: calc(100% - 16px); }
         .itag-slot[data-position^="top"] { top: 8px; }
         .itag-slot[data-position^="bottom"] { bottom: 8px; }
-        .itag-slot[data-position$="left"] { left: 8px; align-items: flex-start; }
-        .itag-slot[data-position$="right"] { right: 8px; align-items: flex-end; }
-        .itag-slot[data-position="center"] { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .itag-slot[data-position$="left"] { left: 8px; justify-content: flex-start; }
+        .itag-slot[data-position$="right"] { right: 8px; justify-content: flex-end; }
+        .itag-slot[data-position="center"] { top: 50%; left: 50%; justify-content: center; transform: translate(-50%, -50%); }
         .itag-group .product-tag {
             box-sizing: border-box; display: inline-block; max-width: 100%; padding: 6px 10px;
             border: 0; border-radius: 4px; background: #ff6a00; color: #fff;
             font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
         }
         .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
+        .itag-group .product-tag.product-tag--promotional { flex: 0 0 100%; }
         .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
@@ -508,6 +509,7 @@
         const destination = link || productLink;
         const badge = document.createElement(destination ? "a" : buyButton ? "button" : "span");
         badge.className = "product-tag";
+        badge.classList.toggle("product-tag--promotional", tag.tag_category === "promotional");
         badgeRenderer.applyContent(badge, tag.text, tag.tag_type === "image" ? tag.image_url : null);
         if (destination) {
             badge.href = destination;
