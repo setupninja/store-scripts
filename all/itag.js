@@ -419,11 +419,13 @@
         .itag-group.itag-overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
         .itag-group .tag-style-layer { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
         .itag-group .tag-style-overlay { position: absolute; inset: 8px; width: auto; pointer-events: none; }
-        .itag-group .itag-slot { position: absolute; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: calc(100% - 16px); }
+        .itag-group .itag-slot { position: absolute; display: flex; flex-direction: column; gap: 4px; max-width: calc(100% - 16px); }
+        .itag-card .itag-slot { flex-flow: row wrap; align-items: center; width: calc(100% - 16px); }
         .itag-slot[data-position^="top"] { top: 8px; }
         .itag-slot[data-position^="bottom"] { bottom: 8px; }
-        .itag-slot[data-position$="left"] { left: 8px; justify-content: flex-start; }
-        .itag-slot[data-position$="right"] { right: 8px; justify-content: flex-end; }
+        .itag-slot[data-position$="left"] { left: 8px; align-items: flex-start; }
+        .itag-slot[data-position$="right"] { right: 8px; align-items: flex-end; }
+        .itag-card .itag-slot[data-position$="right"] { justify-content: flex-end; }
         .itag-slot[data-position="center"] { top: 50%; left: 50%; justify-content: center; transform: translate(-50%, -50%); }
         .itag-group .product-tag {
             box-sizing: border-box; display: inline-block; max-width: 100%; padding: 6px 10px;
@@ -513,7 +515,7 @@
         const destination = link || productLink;
         const badge = document.createElement(destination ? "a" : buyButton ? "button" : "span");
         badge.className = "product-tag";
-        badge.classList.toggle("product-tag--promotional", tag.tag_category === "promotional");
+        badge.classList.toggle("product-tag--promotional", context === "product_card" && tag.tag_category === "promotional");
         badgeRenderer.applyContent(badge, tag.text, tag.tag_type === "image" ? tag.image_url : null);
         if (destination) {
             badge.href = destination;
@@ -575,7 +577,7 @@
         placements?.delete(placement);
         if (!records.length) return;
         const group = document.createElement("div");
-        group.className = "itag-group";
+        group.className = context === "product_card" ? "itag-group itag-card" : "itag-group";
         if (context === "product_page" && placement !== "image") group.classList.add("itag-product-title");
         const responsive = [];
         for (const tag of records) {
