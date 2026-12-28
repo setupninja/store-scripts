@@ -5,7 +5,7 @@
         const alignments = ["flex-start", "center", "flex-end"];
         const pixels = ["width", "height", "borderRadius", "borderWidth", "fontSize"];
         const plain = [
-            "opacity", "color", "borderStyle", "borderColor", "fontWeight",
+            "opacity", "color", "borderStyle", "borderColor", "fontFamily", "fontWeight",
             "fontStyle", "textAlign", "textDecoration", "textTransform", "lineHeight",
         ];
 
@@ -401,6 +401,10 @@
     let productGalleries = new Set();
     let productTitleTarget;
     const styles = `
+        @font-face {
+            font-family: Inter; src: local("Inter"), url("${new URL("/static/woff2/inter.woff2", api).href}") format("woff2");
+            font-style: normal; font-weight: 400 700; font-display: swap;
+        }
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
@@ -424,7 +428,7 @@
         .itag-group .product-tag {
             box-sizing: border-box; display: inline-block; max-width: 100%; padding: 6px 10px;
             border: 0; border-radius: 4px; background: #ff6a00; color: #fff;
-            font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+            font-family: Inter, sans-serif; font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
         }
         .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag.product-tag--promotional { flex: 0 0 100%; }
