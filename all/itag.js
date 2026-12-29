@@ -409,7 +409,8 @@
         .itag-group { display: flex; flex-wrap: wrap; gap: 3px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
         .itag-group.itag-card:not(.itag-overlay) {
-            flex-grow: 1; align-content: flex-start; align-items: flex-start;
+            box-sizing: border-box; flex-shrink: 0;
+            align-content: flex-start; align-items: flex-start;
         }
         .itag-group.itag-product-title { margin-top: 5px; }
         .itag-product-title .product-tag:not(.has-icon, .product-tag--image) { align-content: center; }
@@ -676,6 +677,31 @@
         return null;
     }
 
+    function alignCardTagRows() {
+        const areas = [];
+        for (const card of renderedCards.keys()) {
+            const group = groups.get(card)?.get("card-end")?.group;
+            if (!group?.isConnected) continue;
+            group.style.minHeight = "";
+            areas.push({ card, group });
+        }
+
+        const rows = new Map();
+        for (const { card, group } of areas) {
+            if (!group.getClientRects().length) continue;
+            const top = Math.round(card.getBoundingClientRect().top);
+            const height = Math.ceil(group.getBoundingClientRect().height);
+            const row = rows.get(top) ?? { height: 0, groups: [] };
+            row.height = Math.max(row.height, height);
+            row.groups.push(group);
+            rows.set(top, row);
+        }
+        for (const { height, groups: rowGroups } of rows.values()) {
+            if (rowGroups.length < 2) continue;
+            for (const group of rowGroups) group.style.minHeight = `${height}px`;
+        }
+    }
+
     function scanCards(matchTags, cards) {
         for (const card of cards) {
             const previous = renderedCards.get(card);
@@ -700,6 +726,7 @@
             if (matching.length || diagnostics) renderedCards.set(card, { image, productIds, matches: matching.length });
             else renderedCards.delete(card);
         }
+        alignCardTagRows();
         if (diagnostics) {
             const sampleProductIds = new Set();
             let matches = 0;
@@ -768,6 +795,7 @@
                 if (resizePending) {
                     resizePending = false;
                     updateViewport();
+                    if (!productInfo && !dirtyCards.size) alignCardTagRows();
                 }
                 if (productDirty) {
                     productDirty = false;
