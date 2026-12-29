@@ -15,7 +15,7 @@
 
     const SELECTORS = {
         productCard: ".product-card",
-        originalTag: '.TA--tag [data-tag="16987"]',
+        originalTag: '[data-tag="16987"]',
         targetContainer: ".product-image .product-tags",
         fullDeliveryTag: "#entrega-full-tag",
         injectedTag: ".sn-promo-tag"
