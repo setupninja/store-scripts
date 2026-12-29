@@ -515,6 +515,7 @@
         const destination = link || productLink;
         const badge = document.createElement(destination ? "a" : buyButton ? "button" : "span");
         badge.className = "product-tag";
+        badge.dataset.tag = String(tag.id);
         badge.classList.toggle("product-tag--promotional", context === "product_card" && tag.tag_category === "promotional");
         badgeRenderer.applyContent(badge, tag.text, tag.tag_type === "image" ? tag.image_url : null);
         if (destination) {
