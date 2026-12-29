@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (
                 !n ||
                 t.querySelector("#entrega-full-tag") ||
-                t.querySelector('.TA--tag [data-tag="16987"]')
+                t.querySelector('[data-tag="16987"]')
             ) return;
 
     window.innerWidth >= 1200
