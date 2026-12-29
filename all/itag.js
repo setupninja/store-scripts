@@ -409,6 +409,7 @@
         .itag-group { display: flex; flex-wrap: wrap; gap: 3px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
         .itag-group.itag-product-title { margin-top: 5px; }
+        .itag-product-title .product-tag:not(.has-icon, .product-tag--image) { align-content: center; }
         .itag-group:not(.itag-overlay) .product-tag {
             flex: 1 1 auto; min-width: 0; white-space: nowrap;
             overflow: hidden; text-overflow: ellipsis;
@@ -581,7 +582,11 @@
         group.className = context === "product_card" ? "itag-group itag-card" : "itag-group";
         if (context === "product_page" && placement !== "image") group.classList.add("itag-product-title");
         const responsive = [];
-        for (const tag of records) {
+        const orderedRecords = context === "product_card"
+            ? [...records].sort((left, right) =>
+                Number(right.tag_category === "promotional") - Number(left.tag_category === "promotional"))
+            : records;
+        for (const tag of orderedRecords) {
             const badge = placeBadge(group, tag, root, context);
             for (const rule of tag.conditionalRules) {
                 if (rule.matches(product)) badgeRenderer.applyCustomCSS(badge, rule.css);
