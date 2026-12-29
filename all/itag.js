@@ -406,7 +406,7 @@
             font-style: normal; font-weight: 400 700; font-display: swap;
         }
         .itag-image-host { position: relative; }
-        .itag-group { display: flex; flex-wrap: wrap; gap: 6px; }
+        .itag-group { display: flex; flex-wrap: wrap; gap: 3px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
         .itag-group.itag-product-title { margin-top: 5px; }
         .itag-group:not(.itag-overlay) .product-tag {
