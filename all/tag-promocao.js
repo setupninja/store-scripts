@@ -228,15 +228,13 @@
       }
 
       .product-card
-      .TA--tag
       [data-tag="16987"][data-sn-promo-hidden="true"] {
         display: none !important;
       }
 
       .product-card
       .product-link
-      > #TA_container
-      span:not([data-tag="12132"]):not([data-tag="22850"]) {
+      > span:not([data-tag="12132"]):not([data-tag="22850"]) {
         color: var(--sn-promo-secondary-color, #fff) !important;
       }
 
