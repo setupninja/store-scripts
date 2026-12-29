@@ -408,6 +408,9 @@
         .itag-image-host { position: relative; }
         .itag-group { display: flex; flex-wrap: wrap; gap: 3px; }
         .itag-group:not(.itag-overlay) { width: 100%; }
+        .itag-group.itag-card:not(.itag-overlay) {
+            flex-grow: 1; align-content: flex-start; align-items: flex-start;
+        }
         .itag-group.itag-product-title { margin-top: 5px; }
         .itag-product-title .product-tag:not(.has-icon, .product-tag--image) { align-content: center; }
         .itag-group:not(.itag-overlay) .product-tag {
