@@ -607,10 +607,8 @@
             target.prepend(group);
         } else if (placement === "card-end") {
             target.append(group);
-        } else if (placement === "before") {
-            target.before(group);
         } else {
-            target.after(group);
+            target.before(group);
         }
         if (!placements) {
             placements = new Map();
@@ -647,27 +645,20 @@
         return { name: name?.trim() || null, price: Number.isFinite(price) ? price : null, categories: ids.size ? ids : null };
     }
 
-    function renderMatches(matching, root, context, images, titleTarget, belowSpecs, categories, fallback) {
-        const imageTags = [], before = [], after = [];
+    function renderMatches(matching, root, context, images, titleTarget, categories, fallback) {
+        const imageTags = [], contentTags = [];
         for (const tag of matching) {
             if (tag.tag_container === "product_image") imageTags.push(tag);
-            else if (context === "product_page" && !belowSpecs && tag.custom?.container?.position === "beforeTitle") before.push(tag);
-            else after.push(tag);
+            else contentTags.push(tag);
         }
         const product = matching.some((tag) => tag.conditionalRules.length) ? conditionProduct(root, fallback, categories) : null;
         const productKey = product ? JSON.stringify([product.name, product.price, [...(product.categories ?? [])].sort()]) : undefined;
         for (const image of images) updateGroup(image, root, imageTags, context, "image", product, productKey);
         if (context === "product_card") {
-            updateGroup(root, root, after, context, "card-end", product, productKey);
+            updateGroup(root, root, contentTags, context, "card-end", product, productKey);
             return;
         }
-        updateGroup(titleTarget, root, before, context, "before", product, productKey);
-        updateGroup(titleTarget, root, after, context, "after", product, productKey);
-    }
-
-    function clearTitle(target, root, context) {
-        updateGroup(target, root, [], context, "before");
-        updateGroup(target, root, [], context, "after");
+        updateGroup(titleTarget, root, contentTags, context, "before", product, productKey);
     }
 
     function cardElement(card, selector) {
@@ -722,7 +713,7 @@
             if (!matching.length && !previous && !diagnostics) continue;
             const image = cardElement(card, "figure, .product-image");
             if (previous && previous.image !== image) updateGroup(previous.image, card, [], "product_card", "image");
-            renderMatches(matching, card, "product_card", [image], null, false, categories, ancestorGrid);
+            renderMatches(matching, card, "product_card", [image], null, categories, ancestorGrid);
             if (matching.length || diagnostics) renderedCards.set(card, { image, productIds, matches: matching.length });
             else renderedCards.delete(card);
         }
@@ -755,17 +746,17 @@
             if (!galleries.has(previous)) updateGroup(previous, root, [], "product_page", "image");
         }
         productGalleries = galleries;
-        const specs = root.querySelector("#product-ot-specs-dv, .product-ot-specs-dv");
-        const title = root.querySelector("h1") ?? root.querySelector(".product-title");
-        const titleTarget = specs ?? title?.closest("a") ?? title;
+        const title = root.querySelector(".product-title, #product-title");
+        const heading = root.querySelector("h1");
+        const titleTarget = title ?? heading?.closest("a") ?? heading;
         if (productTitleTarget !== titleTarget) {
-            clearTitle(productTitleTarget, root, "product_page");
+            updateGroup(productTitleTarget, root, [], "product_page", "before");
             productTitleTarget = titleTarget;
         }
         const categories = root.hasAttribute("data-category-ids")
             ? new Set(normalizeIds(root.dataset.categoryIds)) : pageCategories;
         const matching = matchTags(root, [productId], categories);
-        renderMatches(matching, root, "product_page", galleries, titleTarget, Boolean(specs), categories);
+        renderMatches(matching, root, "product_page", galleries, titleTarget, categories);
         if (diagnostics) {
             diagnostics.pageProductIds = [productId];
             diagnostics.pageCategoryIds = [...categories];
