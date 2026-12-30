@@ -260,7 +260,7 @@
             </div>
 
             <div class="answer-w-footer">
-              <a href="https://www.setupninja.com.br/${escapeHtml(String(data.product.link ?? "").replace(/^\/+/, ""))}?utm_source=setupninja&utm_medium=answermodal">
+              <a href="https://www.setupninja.com.br/${escapeHtml(String(data.product.link ?? "").replace(/^\/+/, ""))}">
                 Ver produto na Loja <svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 8.5 5.5 6 3 3.5m3.5 5L9 6 6.5 3.5" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </div>

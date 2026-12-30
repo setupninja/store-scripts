@@ -61,7 +61,9 @@
         try {
             const url = new URL(link, window.location.href);
 
-            url.searchParams.set("utm_source", "promocaotag");
+            if (url.hostname !== "setupninja.com.br" && !url.hostname.endsWith(".setupninja.com.br")) {
+                url.searchParams.set("utm_source", "promocaotag");
+            }
 
             return url.href;
         } catch {

@@ -440,7 +440,6 @@ class OfferModal extends HTMLElement {
         try {
             const baseUrl = "https://www.setupninja.com.br/" + (this.product.u ?? "");
             const url = new URL(baseUrl);
-            url.searchParams.set("utm_source", "modal-oferta");
             return url.toString();
         } catch (e) {
             return "https://www.setupninja.com.br/" + (this.product.u ?? "");
