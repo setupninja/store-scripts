@@ -441,7 +441,13 @@
         .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
-        .itag-group .product-tag-icon { flex: none; width: 1.25em; height: 1.25em; object-fit: contain; }
+        .itag-group .product-tag.has-icon > :is(.product-tag-icon, .product-tag-content) {
+            display: block; align-self: center; margin: 0;
+        }
+        .itag-group .product-tag.has-icon > .product-tag-content { font: inherit; }
+        .itag-group .product-tag.has-icon > .product-tag-icon {
+            flex: none; font-size: inherit; width: 1.25em; height: 1.25em; object-fit: contain;
+        }
         .itag-group .product-tag--image { padding: 0; background: transparent; }
         .itag-group .product-tag-image { display: block; width: 100%; height: 100%; border-radius: inherit; }
         .itag-group .product-tag--image .product-tag-content { min-width: 0; min-height: 0; border-radius: inherit; }
