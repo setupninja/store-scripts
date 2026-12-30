@@ -412,7 +412,6 @@
             box-sizing: border-box; flex-shrink: 0;
             align-content: flex-start; align-items: flex-start;
         }
-        .itag-group.itag-product-title { margin-top: 5px; }
         .itag-product-title .product-tag:not(.has-icon, .product-tag--image) { align-content: center; }
         .itag-group:not(.itag-overlay) .product-tag {
             flex: 1 1 auto; min-width: 0; white-space: nowrap;
