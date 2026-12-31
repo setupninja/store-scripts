@@ -23,6 +23,13 @@
             if (style.borderStyle != null) element.style[`${stroke}Style`] = style.borderStyle;
             if (style.borderWidth != null) element.style[`${stroke}Width`] = `${style.borderWidth}px`;
             if (style.borderColor != null) element.style[`${stroke}Color`] = style.borderColor;
+            if (stroke === "outline" && style.borderGrowth === "inside") {
+                const width = style.borderWidth ?? 3;
+                element.style.outlineWidth = `${width}px`;
+                element.style.outlineOffset = `${-width}px`;
+            } else if (stroke === "border" && style.borderGrowth) {
+                element.style.boxSizing = style.borderGrowth === "inside" ? "border-box" : "content-box";
+            }
             const gradient = style.backgroundGradient;
             const color = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
             if (gradient && color.test(gradient.startColor) && color.test(gradient.endColor)) {
@@ -475,7 +482,7 @@
         }
         .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag.product-tag--promotional { flex: 0 0 100%; }
-        .itag-group .product-tag:focus-visible { outline: 2px solid currentColor !important; outline-offset: 2px; }
+        .itag-group .product-tag:focus-visible { outline: 2px solid currentColor !important; outline-offset: 2px !important; }
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
         .itag-group .product-tag.has-icon > :is(.product-tag-icon, .product-tag-content) {
