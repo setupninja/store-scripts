@@ -3,9 +3,9 @@
 
     const badgeRenderer = (() => {
         const alignments = ["flex-start", "center", "flex-end"];
-        const pixels = ["width", "height", "borderRadius", "borderWidth", "fontSize"];
+        const pixels = ["width", "height", "borderRadius", "fontSize"];
         const plain = [
-            "opacity", "color", "borderStyle", "borderColor", "fontFamily", "fontWeight",
+            "opacity", "color", "fontFamily", "fontWeight",
             "fontStyle", "textAlign", "textDecoration", "textTransform", "lineHeight",
         ];
 
@@ -19,6 +19,10 @@
             for (const key of plain) {
                 if (style[key] != null) element.style[key] = style[key];
             }
+            const stroke = style.borderType === "outline" ? "outline" : "border";
+            if (style.borderStyle != null) element.style[`${stroke}Style`] = style.borderStyle;
+            if (style.borderWidth != null) element.style[`${stroke}Width`] = `${style.borderWidth}px`;
+            if (style.borderColor != null) element.style[`${stroke}Color`] = style.borderColor;
             const gradient = style.backgroundGradient;
             const color = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
             if (gradient && color.test(gradient.startColor) && color.test(gradient.endColor)) {
@@ -110,7 +114,11 @@
 
         function inlineIcon(source) {
             if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(source)) return null;
-            const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
+            const svg = source.replace(
+                'd="M12 2c1 5 5 6 5 10 1-1 1.5-2 2-3 1 2 2 4 2 6a9 9 0 0 1-18 0c0-4 2-6 5-9 0 2 1 3 2 4 1-2 2-5 2-8Z"',
+                'd="M12 4c.8 3.6 4.2 5.3 4.2 8.1.9-.5 1.6-1.4 1.9-2.4a7 7 0 0 1 .9 3.8 7 7 0 1 1-14 0c0-2.3 1.3-4.5 3-6.1.1 1.3.6 2.3 1.4 3 .3-2.3 1.4-4.8 2.6-6.4Z"',
+            );
+            const parsed = new DOMParser().parseFromString(svg, "image/svg+xml");
             const root = parsed.documentElement;
             if (root.localName !== "svg") return null;
             const nodes = [root, ...root.querySelectorAll("*")];
@@ -183,6 +191,34 @@
 
         const svgIcons = new Map();
 
+        function applyIconAppearance(badge, icon, settings) {
+            if (Number.isFinite(settings.size)) {
+                icon.style.width = icon.style.height = `${settings.size}px`;
+            }
+            if (Number.isFinite(settings.opacity)) icon.style.opacity = String(settings.opacity / 100);
+            if (Number.isFinite(settings.gap)) badge.style.gap = `${settings.gap}px`;
+            if (icon.localName !== "svg") return;
+            if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(settings.color ?? "")) {
+                icon.style.color = settings.color;
+                if (!icon.hasAttribute("fill")) icon.setAttribute("fill", "currentColor");
+                for (const shape of [icon, ...icon.querySelectorAll("[fill], [stroke]")]) {
+                    for (const paint of ["fill", "stroke"]) {
+                        const value = shape.getAttribute(paint)?.trim().toLowerCase();
+                        if (value && value !== "none" && value !== "transparent") shape.setAttribute(paint, "currentColor");
+                    }
+                }
+            }
+            if (!Number.isFinite(settings.strokeWeight)) return;
+
+            for (const shape of [icon, ...icon.querySelectorAll("[stroke-width]")]) {
+                const width = (shape.getAttribute("stroke-width") ?? "1").trim();
+                const match = /^(\d+(?:\.\d*)?|\.\d+)(px|%)?$/i.exec(width);
+                if (match) {
+                    shape.setAttribute("stroke-width", `${Number(match[1]) * settings.strokeWeight / 100}${match[2] ?? ""}`);
+                }
+            }
+        }
+
         function applyIcon(badge, settings) {
             const source = settings?.source?.trim();
             if (!source || source.length > 6000) return;
@@ -202,6 +238,7 @@
             content.append(...badge.childNodes);
             icon.classList.add("product-tag-icon");
             icon.setAttribute("aria-hidden", "true");
+            applyIconAppearance(badge, icon, settings);
             badge.classList.add("has-icon");
             badge.dataset.iconPosition = position;
             badge.replaceChildren(...(["right", "bottom"].includes(position) ? [content, icon] : [icon, content]));
@@ -438,7 +475,7 @@
         }
         .itag-group :is(a, button).product-tag { pointer-events: auto; cursor: pointer; text-decoration: none; }
         .itag-group .product-tag.product-tag--promotional { flex: 0 0 100%; }
-        .itag-group .product-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        .itag-group .product-tag:focus-visible { outline: 2px solid currentColor !important; outline-offset: 2px; }
         .itag-group .product-tag.has-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
         .itag-group .product-tag:is([data-icon-position="top"], [data-icon-position="bottom"]) { flex-direction: column; }
         .itag-group .product-tag.has-icon > :is(.product-tag-icon, .product-tag-content) {
